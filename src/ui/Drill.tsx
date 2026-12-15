@@ -26,6 +26,8 @@ export interface DrillHooks {
   /** Draws the cue straight into the DOM (not through a render), so t0 is the paint frame. */
   showCue(targetId: string): void;
   hideCue(): void;
+  /** Lock the screen to this orientation where the browser allows it (Android, fullscreen). */
+  orientation?: "landscape" | "portrait";
 }
 
 interface Running {
@@ -107,6 +109,11 @@ export function useDrill(hooks: DrillHooks) {
     void r.mic?.close();
     stopMedia(r.media);
     r.releaseWakeLock();
+    try {
+      screen.orientation?.unlock?.();
+    } catch {
+      // Not locked, or not supported.
+    }
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
   }
 
@@ -118,7 +125,17 @@ export function useDrill(hooks: DrillHooks) {
     setTrace(null);
     setPhase("starting");
     // Fullscreen and audio must be started inside the tap's handler, before any await.
-    void document.documentElement.requestFullscreen?.().catch(() => {});
+    const orientation = hooks.orientation;
+    void document.documentElement
+      .requestFullscreen?.()
+      .then(() => {
+        // iOS has no orientation lock; the screen shows a "rotate" hint instead.
+        const lockable = screen.orientation as ScreenOrientation & {
+          lock?: (o: string) => Promise<void>;
+        };
+        if (orientation) return lockable.lock?.(orientation);
+      })
+      .catch(() => {});
     const audio = unlockAudio();
     let media: MediaStreams | null = null;
     let mic: Microphone | null = null;

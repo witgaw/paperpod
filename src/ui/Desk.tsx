@@ -55,6 +55,7 @@ export function Desk({ t, lang }: { t: (key: MessageKey) => string; lang: Lang }
   const bands = layout ? bandOrder(layout.zones) : [];
 
   const drill = useDrill({
+    orientation: "landscape",
     showCue(targetId) {
       const el = cueRef.current;
       const i = bands.indexOf(targetId);
