@@ -172,8 +172,8 @@ household noise. Court or outdoor use is out of scope.
   least about 40x40 px in the frame, and warns if not.
 
 ### Setup profiles (picked at calibration, saved with the layout)
-Three profiles: **Simple** and **Tripod** (wall, audio cues) below, and **Desk** (tabletop,
-visual cues) in its own section.
+Four profiles: **Simple** and **Tripod** (wall, audio cues) below, **Desk** (tabletop, visual
+cues) and **Laptop** (upright laptop, visual cues, no targets) in their own sections.
 
 | | **Simple** | **Tripod** |
 |---|---|---|
@@ -249,6 +249,20 @@ because it is the easiest setup to make reliable.
 - **Screen:** after the cue, keep it lit until the touch or timeout, then flash the reaction
   time in large text. Wake lock on. (Web pages cannot set screen brightness; the setup card
   asks the player to turn brightness up.)
+
+### Laptop mode (fourth profile: upright laptop, no targets to place)
+The quickest setup: a laptop stands open on a desk, its webcam facing the player. There is
+nothing to stick down and nothing to calibrate.
+- **Start:** both hands raised in view and still for about 0.5 s. Moving a hand away from its
+  start before the cue is a false start.
+- **Cue:** the left or right half of the screen lights up (as the player sees it).
+- **Touch:** the player hits the desk on that side, anywhere, in or out of view. The microphone
+  times the hit; the side is the direction the hand moved (at least 10% of the frame width).
+  A sound while both hands are still near their starts is ignored.
+- **No hit heard:** the side is recorded but the rep has no time.
+- **Drills:** Random (left or right), Focus. A two-choice reaction test with a short reach, so
+  personal bests are separate from Desk.
+- Camera: the laptop's front camera, mirrored. Works in desktop Chrome and Safari.
 
 ### Audio + vision fusion (core design, not optional polish)
 - **Vision decides *where*; audio decides *when*.** A single microphone cannot tell which

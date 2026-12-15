@@ -152,3 +152,16 @@ in `docs/brief.md` is changed or a gap in it is filled. Newest last.
   drawn from a seeded generator, never the same target twice in a row.
 - **Consequences:** Session medians always rest on the configured number of reps unless the
   player keeps jumping the gun. The seed and the drawn targets and delays are in the trace.
+
+## 15. Laptop profile: upright laptop, hit the desk left or right
+
+- **Context:** Desk mode needs targets placed, a phone propped at the right angle and a
+  calibration. An upright laptop is the quickest setup there is, and its webcam sees raised
+  hands well, but it cannot see the desk beside the laptop.
+- **Decision:** Add a Laptop profile. Both hands raised and still arm the rep; the cue lights
+  the left or right half of the screen; the player hits the desk on that side. The microphone
+  times the hit and the side is the direction the hand moved from its start, so the hit can be
+  out of view. Built before the Desk calibration screen because it needs no calibration and
+  shares the drill and results screens.
+- **Consequences:** Only two targets. Without a heard hit there is no time, only a side. Timing
+  precision equals the audio-timed Desk reps. Personal bests are kept per profile.
