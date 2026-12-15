@@ -23,7 +23,9 @@ other file. When the brief and the code disagree, fix one of them in the same PR
   settings, cue times, every landmark frame (timestamp, 21 points per hand, handedness), every
   audio onset candidate (timestamp, energy, flux, accepted or rejected and why), and the final
   rep records. Export as one JSON file via the share sheet. Traces contain no video and no
-  audio, only numbers, so they can be committed as fixtures under `fixtures/`.
+  audio, only numbers, so they can be committed as fixtures under `fixtures/`. The format is
+  versioned and compact: landmarks as flat number arrays, coordinates rounded to 4 decimal
+  places, times to 0.1 ms (a 2-minute two-hand session is otherwise several MB of JSON).
 - **Decision log** at `docs/decisions.md`: one short entry per decision (context, decision,
   consequences). Add an entry whenever a choice in this brief is changed or a brief gap is
   filled.
@@ -91,7 +93,9 @@ household noise. Court or outdoor use is out of scope.
 
 ## Timing model (one reference clock)
 - The reference clock is `performance.now()`. Camera frames come from
-  `requestVideoFrameCallback` (`presentationTime` is already on this clock). Audio events
+  `requestVideoFrameCallback`. Stamp each frame with the metadata `captureTime` where the
+  browser provides it (Chrome does for camera streams), otherwise `presentationTime`; both are
+  on this clock. Record which one was used in the trace. Audio events
   from the worklet are in `AudioContext` time; convert with `AudioContext.getOutputTimestamp()`
   once per second and interpolate.
 - **Audio cue t0 is measured, not scheduled.** The microphone hears the phone's own cue. The
@@ -111,13 +115,27 @@ household noise. Court or outdoor use is out of scope.
     raw and the corrected value in the rep record and the trace.
   - Visual and audio cue results are only shown side by side once the offset is set;
     until then the UI labels visual times "uncorrected".
+- **Vision timestamps are late by a constant plus frame spacing.** `presentationTime` is when
+  the frame reached the compositor, not when the sensor captured it; camera pipeline latency
+  is commonly 30-100 ms and device dependent. On top of that, a touch is first seen in the
+  next frame, 0-1 frame interval later (0-50 ms at 20-30 fps). Neither cancels.
+  - The M1 slow-motion test also measures a per-device **`visionOffsetMs`**: median of vision
+    touch timestamp minus slow-motion touch time over the same 10 reps (use reps with the
+    microphone off, or the vision timestamps from the trace).
+  - Subtract it from every vision timestamp before fusion and before computing a vision-only
+    reaction time. Store raw and corrected values, as for `visualOffsetMs`. Default 0 until
+    measured.
+  - After correction the residual error is about half a frame interval plus jitter, which is
+    what makes the +-50 ms vision-only target reachable.
 - **Acoustic travel** adds a small constant bias: about 3 ms per metre from the tap to the
   phone (about 6-8 ms at wall distance, about 1 ms on a desk). Note it in the docs; do not
   correct for it.
 - **Reaction time = touch onset - t0.** Touch onset comes from the microphone when available,
   otherwise from vision (see Touch detection).
 - **Anticipation rule:** a touch under 100 ms after t0 is physically impossible as a reaction.
-  Discard the rep and show "too early", same as a false start.
+  Discard the rep and show "too early", same as a false start. The rule applies to the
+  corrected reaction time (after `visualOffsetMs` and `visionOffsetMs`), so a constant device
+  bias cannot hide or create an anticipation.
 - **Precision targets:** about +-10 ms with an audio onset, +-50 ms vision-only (Tripod and
   Desk; Simple vision-only is worse, see the profile table). The acceptance test is in
   Acceptance criteria.
@@ -180,10 +198,12 @@ because it is the easiest setup to make reliable.
   gives about +-35 degrees and a wider screen for spatial cues. The wall profiles stay
   portrait.
 - **Setup:**
-  - Phone **propped in landscape and leaned back slightly** on a desk, at the far edge of the
-    play area, facing the player, so the front camera sees the desk surface in front of it as
-    well as the hands. The calibration preview shows whether the targets and home pads are in
-    view.
+  - Phone **propped in landscape, upright or leaned back only slightly**, on a desk at the far
+    edge of the play area, facing the player, so the front camera sees the desk surface in
+    front of it as well as the hands. Leaning back tilts the camera up and away from the desk;
+    the calibration preview shows whether the targets and home pads are in view.
+  - In landscape the front camera sits at one end of the phone, not in the middle. Centre the
+    arc on the camera, not on the screen; the setup diagram marks the camera position.
   - Don't lay the phone flat: neither camera then sees the hands. Say this in the setup card.
 - **Layout: an arc in front of the phone.** Nothing goes beside the phone; anything more than
   about 35 degrees off the camera's axis is out of frame.
@@ -206,6 +226,12 @@ because it is the easiest setup to make reliable.
     as leaving.
   - The random delay starts after that.
   - A hand leaving its pad before the cue is a false start: discard the rep, show "too early".
+  - **Pads take priority over targets.** The camera sits a few centimetres above the desk and
+    looks across it, so the far home pads appear just above the near targets in the image and
+    the fingertips of a resting hand can fall inside a target zone. A hand whose palm centre
+    is on its pad is "on the pad" and none of its contact points count as being in a target
+    zone, for touches and for the "hand already in a target zone" false start alike.
+    Calibration warns when a pad zone and a target zone overlap in the image.
 - **Cue (default: spatial):**
   - Split the landscape screen into **four vertical bands matching the arc** (left to right,
     as the player sees it) and light up the band of the called target, bright colour on black.
@@ -227,7 +253,8 @@ because it is the easiest setup to make reliable.
   target a sound came from, but it times a sound to about 1 ms, which beats 30 fps video.
 - **Touch rule:**
   - The microphone detects a sound onset inside [t0 + 100 ms, t0 + timeout].
-  - A fingertip must be inside a target zone in a frame within -100 ms to +250 ms of that onset
+  - A contact point (see Touch detection) must be inside a target zone in a frame whose
+    corrected timestamp (after `visionOffsetMs`) is within -100 ms to +250 ms of that onset
     (the hand stays at the wall after the hit, so the window is asymmetric).
   - Reaction time = onset - t0. The touched target comes from vision.
   - Vision touch with no audio onset (quiet touch, noisy room): use the vision timestamp and
@@ -311,8 +338,10 @@ because it is the easiest setup to make reliable.
   number, and the recorded time is from t0 to the last correct touch. Each intermediate touch
   is also logged.
 - **Hand rule (stretch):** the cue colour (Desk) or a word (wall, "left"/"right") decides
-  which hand must be used. Checked with MediaPipe handedness, which is only about 90%
-  reliable and is mirrored in Desk mode. Wrong hand counts as an error.
+  which hand must be used. Wrong hand counts as an error.
+  - *Desk:* the hand is identified by the home pad it started on and tracked through the rep
+    (nearest hand to its previous position), so MediaPipe handedness is not needed.
+  - *Wall:* checked with MediaPipe handedness, which is only about 90% reliable.
 - **Two-player (stretch):** each player has their own cue (colour on Desk, name on the wall)
   and the same targets. In "first to hit" the first touch wins the rep.
 
@@ -394,6 +423,10 @@ because it is the easiest setup to make reliable.
   and `--use-file-for-fake-audio-capture` (`.wav`), using a short committed clip (under 10 s,
   low resolution) of a real tap sequence, build, the no-network assertion, the i18n key
   check. Deploy on `main`.
+  - Chromium plays the fake video and audio files independently and loops them, so their
+    relative timing is not reliable. The Playwright tests are pipeline smoke tests (frames
+    arrive, landmarks come back, onsets fire, nothing touches the network). Fusion and timing
+    correctness is asserted in Vitest against trace fixtures only.
 - **Human checkpoints** at the end of each milestone, following `docs/device-test.md`:
   - Devices: an iPhone 12 or newer in Safari and as an installed PWA; one mid-range Android.
   - Protocol: run the listed drills with the trace toggle on, film one session at 240 fps
@@ -416,7 +449,8 @@ because it is the easiest setup to make reliable.
    - Session trace export.
    - Minimal results screen (last session: median, best, accuracy).
    - Checkpoint questions: fps, detection rate, phantom rate, slow-motion timing error, the
-     combined visual-cue offset (`visualOffsetMs`, display plus microphone input latency),
+     combined visual-cue offset (`visualOffsetMs`, display plus microphone input latency), the
+     vision offset (`visionOffsetMs`), whether `captureTime` is available,
      whether all four arc targets and both pads are in frame in landscape, speaker loudness with the microphone open, whether an installed
      PWA re-prompts permissions. **Do not start M2 until detection is reliable and timing is
      within +-50 ms.**
@@ -447,7 +481,8 @@ because it is the easiest setup to make reliable.
 - Reaction times within +-50 ms of the slow-motion reference for **audio-timed reps in every
   profile**, and for vision-only reps in Tripod and Desk. Simple vision-only reps are reported
   but not gated (head-on vision cannot meet +-50 ms; those reps are flagged "lower
-  precision"). Visual-cue times are compared after the `visualOffsetMs` correction.
+  precision"). Visual-cue times are compared after the `visualOffsetMs` correction and
+  vision-only times after the `visionOffsetMs` correction.
 - Works offline after the first load.
 - No network request after load (CI-tested).
 - CSV export opens cleanly in Excel and Google Sheets in both locales.

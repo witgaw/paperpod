@@ -1,0 +1,69 @@
+# Decision log
+
+One short entry per decision: context, decision, consequences. Add an entry whenever a choice
+in `docs/brief.md` is changed or a gap in it is filled. Newest last.
+
+## 1. Correct vision timestamps with a measured per-device offset
+
+- **Context:** `requestVideoFrameCallback` `presentationTime` is when a frame reached the
+  compositor, not when it was captured. Camera pipeline latency (commonly 30-100 ms) and frame
+  spacing (a touch is seen 0-1 frame late) make every vision timestamp late by a large,
+  device-dependent amount. Uncorrected, vision-only reps cannot meet +-50 ms and the fusion
+  window is skewed.
+- **Decision:** Stamp frames with `captureTime` where available, else `presentationTime`, and
+  record which. Measure `visionOffsetMs` per device in the M1 slow-motion test and subtract it
+  from vision timestamps before fusion and vision-only timing. Keep raw and corrected values.
+- **Consequences:** One more per-device setting and one more checkpoint measurement. The
+  vision-only +-50 ms gate is judged after correction.
+
+## 2. Anticipation rule uses corrected reaction times
+
+- **Context:** The brief did not say whether the 100 ms "too early" threshold applies before
+  or after the visual and vision offsets, which together can be 100 ms or more.
+- **Decision:** Apply it to the corrected reaction time.
+- **Consequences:** A device's constant bias cannot hide an anticipation or flag a genuine
+  reaction as one. Before offsets are measured (default 0) the rule is lenient.
+
+## 3. Desk mode: home pads take priority over target zones
+
+- **Context:** In Desk mode the camera is a few centimetres above the desk. Seen from there,
+  the far home pads sit just above the near targets in the image, so a resting hand's
+  fingertips can fall inside a target zone and trigger a false start or phantom touch.
+- **Decision:** While a hand's palm centre is on its pad, none of its contact points count
+  as being in a target zone. Calibration warns when pad and target zones overlap.
+- **Consequences:** Zone resolution in `src/core` has a pad-first step. A touch made with
+  the palm still on the pad cannot be detected, which is not a realistic movement anyway.
+
+## 4. Desk mode: the phone is upright, not leaned back, and the arc is centred on the camera
+
+- **Context:** Leaning the phone back tilts the front camera away from the desk surface. In
+  landscape the front camera is at one end of the phone.
+- **Decision:** The setup card says "upright or leaned back only slightly" and centres the
+  layout diagram on the camera position.
+- **Consequences:** The screen bands are slightly offset from the physical targets. This does
+  not matter for a spatial cue, and the checkpoint confirms framing.
+
+## 5. Desk hand rule uses pad identity, not MediaPipe handedness
+
+- **Context:** MediaPipe handedness is about 90% reliable and flipped by the mirrored preview.
+  Desk mode already identifies each hand by the pad it starts on.
+- **Decision:** In Desk mode, track the hand from its pad through the rep and use that
+  identity for the hand rule. The wall profiles still use MediaPipe handedness.
+- **Consequences:** Desk hand rule is more reliable. Needs frame-to-frame hand association
+  (nearest to previous position) in `src/core`.
+
+## 6. Browser tests are smoke tests; timing is tested against traces
+
+- **Context:** Chromium plays the fake camera and fake microphone files independently and
+  loops them, so their relative timing in a headless test is not reliable.
+- **Decision:** Playwright tests check the pipeline runs (frames, landmarks, onsets, no
+  network). Fusion and timing correctness is asserted only in Vitest against trace fixtures.
+- **Consequences:** Trace fixtures are the source of truth for timing behaviour.
+
+## 7. Compact, versioned trace format
+
+- **Context:** A 2-minute session with two hands at 30 fps is several MB of naive JSON, and
+  traces are committed as fixtures.
+- **Decision:** Versioned schema; landmarks as flat number arrays; coordinates rounded to
+  4 decimal places, times to 0.1 ms.
+- **Consequences:** Readers must check the version. Rounding is far below landmark jitter.
