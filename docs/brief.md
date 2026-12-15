@@ -119,9 +119,11 @@ household noise. Court or outdoor use is out of scope.
   the frame reached the compositor, not when the sensor captured it; camera pipeline latency
   is commonly 30-100 ms and device dependent. On top of that, a touch is first seen in the
   next frame, 0-1 frame interval later (0-50 ms at 20-30 fps). Neither cancels.
-  - The M1 slow-motion test also measures a per-device **`visionOffsetMs`**: median of vision
-    touch timestamp minus slow-motion touch time over the same 10 reps (use reps with the
-    microphone off, or the vision timestamps from the trace).
+  - Store a per-device **`visionOffsetMs`**: the median of (vision touch timestamp - matched
+    audio onset timestamp) over reps that have both. It is computed from a trace, no slow
+    motion needed, and aligns vision timestamps to the audio timeline. A vision-only reaction
+    time corrected by `visionOffsetMs` (and `visualOffsetMs` for visual cues) is then on the
+    same footing as an audio-timed one.
   - Subtract it from every vision timestamp before fusion and before computing a vision-only
     reaction time. Store raw and corrected values, as for `visualOffsetMs`. Default 0 until
     measured.

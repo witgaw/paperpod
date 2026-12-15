@@ -11,8 +11,12 @@ in `docs/brief.md` is changed or a gap in it is filled. Newest last.
   device-dependent amount. Uncorrected, vision-only reps cannot meet +-50 ms and the fusion
   window is skewed.
 - **Decision:** Stamp frames with `captureTime` where available, else `presentationTime`, and
-  record which. Measure `visionOffsetMs` per device in the M1 slow-motion test and subtract it
-  from vision timestamps before fusion and vision-only timing. Keep raw and corrected values.
+  record which. Store a per-device `visionOffsetMs`, the median of (vision touch timestamp -
+  matched audio onset timestamp) computed from a trace, and subtract it from vision timestamps
+  before fusion and vision-only timing. Keep raw and corrected values. It is defined against
+  the audio onset rather than slow-motion video because slow-motion times are measured from
+  the cue, not on the app clock, while the audio onset is on the app clock and is itself
+  calibrated by `visualOffsetMs`.
 - **Consequences:** One more per-device setting and one more checkpoint measurement. The
   vision-only +-50 ms gate is judged after correction.
 
