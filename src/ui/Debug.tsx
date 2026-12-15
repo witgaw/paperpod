@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { type FrameClock, type FrameLoop, startFrameLoop } from "../adapters/frameLoop";
 import { createLandmarker, type Landmarker } from "../adapters/handLandmarker";
 import { type MediaStreams, openMedia, stopMedia } from "../adapters/media";
-import { type Microphone, startMicrophone } from "../adapters/microphone";
+import { type Microphone, startMicrophone, unlockAudio } from "../adapters/microphone";
 import { contactPoints } from "../core/geometry";
 import type { TraceOnset } from "../core/trace";
 import type { LandmarkFrame } from "../core/types";
@@ -100,6 +100,8 @@ export function Debug({ t }: { t: (key: MessageKey) => string }) {
   async function start() {
     setState("starting");
     setError("");
+    // Audio must be started inside the tap's handler, before any await (iOS Safari).
+    const audio = unlockAudio();
     try {
       const media = await openMedia("user", RESOLUTIONS[resolution]);
       const video = videoRef.current as HTMLVideoElement;
@@ -119,10 +121,15 @@ export function Debug({ t }: { t: (key: MessageKey) => string }) {
       fitOverlay();
       video.onresize = fitOverlay;
       const mic = media.audio
-        ? await startMicrophone(media.audio, (o) => {
-            s.onsets = [o, ...s.onsets].slice(0, 12);
-          })
+        ? await startMicrophone(
+            media.audio,
+            (o) => {
+              s.onsets = [o, ...s.onsets].slice(0, 12);
+            },
+            audio,
+          )
         : null;
+      if (!mic) void audio.close().catch(() => {});
       s.mic = mic ? `${mic.sampleRate} Hz` : null;
       s.micError = media.audioError;
       const landmarker = await createLandmarker();
@@ -146,6 +153,7 @@ export function Debug({ t }: { t: (key: MessageKey) => string }) {
       session.current = { media, landmarker, loop, mic };
       setState("running");
     } catch (e) {
+      if (audio.state !== "closed") void audio.close().catch(() => {});
       stop();
       setError(e instanceof Error ? e.message : String(e));
       setState("error");

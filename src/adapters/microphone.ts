@@ -12,16 +12,26 @@ export interface Microphone {
 }
 
 /**
+ * Creates and resumes the AudioContext. Call it first thing in the Start tap's handler, before
+ * any await: iOS Safari only lets audio start inside the gesture itself.
+ */
+export function unlockAudio(): AudioContext {
+  // No sampleRate option: Safari fails to connect a mic stream to a context at another rate.
+  const ctx = new AudioContext();
+  void ctx.resume().catch(() => {});
+  return ctx;
+}
+
+/**
  * Feeds the microphone into the onset worklet and reports onsets on the `performance.now()`
  * clock. Context time is mapped to it from `getOutputTimestamp()` readings taken every second.
- * Must be called from a user gesture on iOS (it creates and resumes the AudioContext).
+ * Takes over `ctx` (from `unlockAudio`) and closes it on `close()`.
  */
 export async function startMicrophone(
   stream: MediaStream,
   onOnset: (onset: TraceOnset) => void,
+  ctx: AudioContext,
 ): Promise<Microphone> {
-  // No sampleRate option: Safari fails to connect a mic stream to a context at another rate.
-  const ctx = new AudioContext();
   await ctx.resume();
   await ctx.audioWorklet.addModule(workletUrl);
   const clock = new ClockMap();

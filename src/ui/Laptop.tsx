@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { type FrameClock, type FrameLoop, startFrameLoop } from "../adapters/frameLoop";
 import { createLandmarker, type Landmarker } from "../adapters/handLandmarker";
 import { type MediaStreams, openMedia, stopMedia } from "../adapters/media";
-import { type Microphone, startMicrophone } from "../adapters/microphone";
+import { type Microphone, startMicrophone, unlockAudio } from "../adapters/microphone";
 import { loadSettings, saveSettings } from "../adapters/storage";
 import { testHooks } from "../adapters/testHooks";
 import { keepScreenOn } from "../adapters/wakeLock";
@@ -205,15 +205,17 @@ export function Laptop({ t, lang }: { t: (key: MessageKey) => string; lang: Lang
     setFeedback(null);
     setTrace(null);
     setPhase("starting");
-    // Fullscreen must be requested inside the tap's handler, before any await.
+    // Fullscreen and audio must be started inside the tap's handler, before any await.
     void document.documentElement.requestFullscreen?.().catch(() => {});
+    const audio = unlockAudio();
     let media: MediaStreams | null = null;
     let mic: Microphone | null = null;
     let releaseWakeLock = () => {};
     const generation = ++startGeneration.current;
     const cancelled = () => generation !== startGeneration.current;
     const abandon = () => {
-      void mic?.close();
+      if (mic) void mic.close();
+      else void audio.close().catch(() => {});
       if (media) stopMedia(media);
       releaseWakeLock();
     };
@@ -231,7 +233,8 @@ export function Laptop({ t, lang }: { t: (key: MessageKey) => string; lang: Lang
         const session = running.current?.session;
         if (session) apply(session.onset(o));
       };
-      mic = media.audio ? await startMicrophone(media.audio, onOnset) : null;
+      mic = media.audio ? await startMicrophone(media.audio, onOnset, audio) : null;
+      if (!mic) void audio.close().catch(() => {});
       if (cancelled()) return abandon();
       setMicOn(mic !== null || testHooks()?.onsets !== undefined);
       testHooks()?.onsets?.((t) =>
