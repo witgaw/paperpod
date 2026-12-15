@@ -71,3 +71,33 @@ in `docs/brief.md` is changed or a gap in it is filled. Newest last.
 - **Decision:** Versioned schema; landmarks as flat number arrays; coordinates rounded to
   4 decimal places, times to 0.1 ms.
 - **Consequences:** Readers must check the version. Rounding is far below landmark jitter.
+
+## 8. Fusion considers onsets from t0, not t0 + 100 ms
+
+- **Context:** The brief's touch rule looks for onsets in [t0 + 100 ms, t0 + timeout]. An
+  anticipated tap at t0 + 50 ms would then be ignored and the rep would fall back to a later
+  vision timestamp, hiding the anticipation.
+- **Decision:** `fuseTouch` considers onsets from t0. The anticipation rule (corrected reaction
+  time under 100 ms is "too early") is applied to its result by the caller.
+- **Consequences:** Anticipations are caught by the precise audio timing. Cue-sound blanking
+  stays the job of the onset detector, upstream of fusion.
+
+## 9. The first frame after a palm leaves a pad cannot start a vision touch
+
+- **Context:** With pads taking priority (entry 3), a fingertip can rest inside a target zone
+  while the palm is on the pad. When the palm lifts off, that fingertip still has near-zero
+  speed and would confirm a touch on the target before the hand has moved toward anything.
+- **Decision:** A hand whose palm was on a pad in its previous frame cannot start a touch run
+  in the current frame.
+- **Consequences:** Vision-only touches straight off a pad are stamped one frame later. Audio
+  timed touches are unaffected.
+
+## 10. A resting hand keeps its zone when its points sit in two zones
+
+- **Context:** The direction tie-break needs motion. A hand resting on the boundary between two
+  zones has none, and a fallback by contact count can flip zones frame to frame on jitter,
+  breaking the run of consecutive frames.
+- **Decision:** With no usable motion, the hand stays in the zone it was in on its previous
+  frame; only a hand with no previous zone falls back to the zone holding the most contact
+  points. Direction is measured from the hand's current position toward each zone centre.
+- **Consequences:** Zone choice is stable at rest and follows the approach direction in motion.
