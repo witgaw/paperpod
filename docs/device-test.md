@@ -22,6 +22,21 @@ Run the full protocol on each.
   audio.
 - Have a second phone or camera that films at 240 fps slow motion.
 
+## Laptop mode (quick check)
+
+Desktop Chrome or Safari on a laptop, or a tablet standing upright.
+
+1. Open the app, choose **Laptop drill**, keep **Simple**, set **Reps** to 10, tap **Start**.
+   Allow camera and microphone.
+2. Sit about an arm's length from the screen and raise both hands, palms toward the camera, so
+   "Hands seen: 2" shows at the bottom. Hold still: the rep arms after about half a second.
+3. When the arrow appears, hit the desk on that side with the hand it appears over. Hits can
+   be out of view.
+4. Note: did every hit register with a time? Any "No hit heard"? Any "Too early" you did not
+   cause? Any wrong side or wrong hand?
+5. Repeat with **Cross** (either hand to either side).
+6. On the results screen, tap **Export session trace** and attach the file to an issue.
+
 ## M1: Desk mode
 
 ### Setup
