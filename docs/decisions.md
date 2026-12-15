@@ -141,3 +141,14 @@ in `docs/brief.md` is changed or a gap in it is filled. Newest last.
   fails loudly instead of silently phoning home. `'wasm-unsafe-eval'` needs Safari 16 or newer,
   which every iPhone the brief targets (12 or newer) can run. The dev server runs without the
   policy, so check network behaviour against a build (`npm run build && npm run preview`).
+
+## 14. Discarded reps do not count toward the session
+
+- **Context:** The brief discards false starts and anticipations ("too early") but does not say
+  whether they use up one of the session's reps. If they do, a jumpy session ends with fewer
+  reaction times than configured.
+- **Decision:** A session runs until it has the configured number of judged reps (hit, wrong
+  target or timeout), with at most twice that many attempts so it always ends. Targets are
+  drawn from a seeded generator, never the same target twice in a row.
+- **Consequences:** Session medians always rest on the configured number of reps unless the
+  player keeps jumping the gun. The seed and the drawn targets and delays are in the trace.
