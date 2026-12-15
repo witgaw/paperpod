@@ -255,7 +255,8 @@ The quickest setup: a laptop stands open on a desk, its webcam facing the player
 nothing to stick down and nothing to calibrate.
 - **Start:** both hands raised in view and still for about 0.5 s. Moving a hand away from its
   start before the cue is a false start.
-- **Cue:** the left or right half of the screen lights up (as the player sees it).
+- **Cue:** an arrow in one hand's half of the screen, pointing to the side to hit. "Simple":
+  each hand to its own side (2 cues). "Cross": either hand to either side (4 cues).
 - **Touch:** the player hits the desk on that side, anywhere, in or out of view. The microphone
   times the hit; the side is the direction the hand moved (at least 10% of the frame width).
   A sound while both hands are still near their starts is ignored.

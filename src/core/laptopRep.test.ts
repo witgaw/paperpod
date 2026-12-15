@@ -2,10 +2,13 @@ import { describe, expect, it } from "vitest";
 import type { RepRecord } from "./deskRep";
 import {
   DEFAULT_LAPTOP_TIMING,
+  LAPTOP_TARGETS,
   type LaptopEffect,
   type LaptopEvent,
   LaptopRep,
   type LaptopRepConfig,
+  laptopTargetId,
+  parseLaptopTargetId,
 } from "./laptopRep";
 import { frame, hand } from "./testHands";
 import type { Point } from "./types";
@@ -16,6 +19,7 @@ const FRAME_MS = 33;
 
 const config = (over: Partial<LaptopRepConfig> = {}): LaptopRepConfig => ({
   aspect: 16 / 9,
+  calledHand: "left",
   calledSide: "left",
   cueType: "visual",
   delayMs: 2000,
@@ -54,7 +58,11 @@ function cued(over: Partial<LaptopRepConfig> = {}) {
   );
   expect(fx.some((e) => e.type === "armed")).toBe(true);
   fx.push(...drive(rep, [{ type: "tick", t: 3000 }]));
-  expect(fx).toContainEqual({ type: "showCue", side: over.calledSide ?? "left" });
+  expect(fx).toContainEqual({
+    type: "showCue",
+    hand: over.calledHand ?? "left",
+    side: over.calledSide ?? "left",
+  });
   drive(rep, [{ type: "cueShown", t: 3000 }]);
   return rep;
 }
@@ -105,7 +113,8 @@ describe("LaptopRep", () => {
     const r = result(drive(rep, [...sweep("left", 0.1, 3200, 3700), { type: "onset", t: 3410 }]));
     expect(r).toMatchObject({
       outcome: "hit",
-      touchedTargetId: "left",
+      calledTargetId: "left>left",
+      touchedTargetId: "left>left",
       hand: "left",
       rawMs: 410,
       source: "audio",
@@ -113,28 +122,68 @@ describe("LaptopRep", () => {
   });
 
   it("the hand may leave the frame before the hit; its last position still names the side", () => {
-    const rep = cued({ calledSide: "right" });
+    const rep = cued({ calledHand: "right", calledSide: "right" });
     const r = result(
       drive(rep, [...sweep("right", 0.95, 3200, 3800, 3300), { type: "onset", t: 3450 }]),
     );
     expect(r).toMatchObject({
       outcome: "hit",
-      touchedTargetId: "right",
+      touchedTargetId: "right>right",
       hand: "right",
       rawMs: 450,
     });
   });
 
-  it("crossing over: the right hand hitting on the left counts as left", () => {
-    const rep = cued();
+  it("crossing over: right hand to the left, when called, is a hit", () => {
+    const rep = cued({ calledHand: "right", calledSide: "left" });
     const r = result(drive(rep, [...sweep("right", 0.15, 3200, 3700), { type: "onset", t: 3400 }]));
-    expect(r).toMatchObject({ outcome: "hit", touchedTargetId: "left", hand: "right" });
+    expect(r).toMatchObject({ outcome: "hit", touchedTargetId: "right>left", hand: "right" });
   });
 
-  it("wrong side", () => {
-    const rep = cued({ calledSide: "left" });
-    const r = result(drive(rep, [...sweep("right", 0.9, 3200, 3700), { type: "onset", t: 3400 }]));
-    expect(r).toMatchObject({ outcome: "wrong", touchedTargetId: "right" });
+  it("the right side with the wrong hand is wrong", () => {
+    const rep = cued({ calledHand: "right", calledSide: "right" });
+    const r = result(drive(rep, [...sweep("left", 0.9, 3200, 3700), { type: "onset", t: 3400 }]));
+    expect(r).toMatchObject({ outcome: "wrong", touchedTargetId: "left>right" });
+  });
+
+  it("the right hand to the wrong side is wrong", () => {
+    const rep = cued({ calledHand: "right", calledSide: "right" });
+    const r = result(drive(rep, [...sweep("right", 0.1, 3200, 3700), { type: "onset", t: 3400 }]));
+    expect(r).toMatchObject({ outcome: "wrong", touchedTargetId: "right>left" });
+  });
+
+  it("a cross-body jump within one frame keeps the hand's identity", () => {
+    const rep = cued({ calledHand: "right", calledSide: "left" });
+    const evs: LaptopEvent[] = [
+      ...range(3033, 3233).map((t) => both(t)),
+      { type: "frame", frame: frame(3266, hand(L), hand({ x: 0.08, y: 0.7 })) },
+      { type: "frame", frame: frame(3299, hand(L), hand({ x: 0.06, y: 0.7 })) },
+      { type: "onset", t: 3300 },
+      { type: "tick", t: 3600 },
+    ];
+    expect(result(drive(rep, evs))).toMatchObject({
+      outcome: "hit",
+      touchedTargetId: "right>left",
+      hand: "right",
+    });
+  });
+
+  it("after a dropout that loses both tracks, hands are re-identified by position", () => {
+    const rep = cued({ calledHand: "right", calledSide: "left" });
+    // The right hand jumps from its start to the far left within one frame.
+    const evs: LaptopEvent[] = [
+      both(3233),
+      { type: "frame", frame: frame(3266, hand(L), hand({ x: 0.08, y: 0.7 })) },
+      { type: "frame", frame: frame(3299, hand(L), hand({ x: 0.06, y: 0.7 })) },
+      { type: "frame", frame: frame(3332, hand(L), hand({ x: 0.06, y: 0.7 })) },
+      { type: "onset", t: 3300 },
+      { type: "tick", t: 3600 },
+    ];
+    expect(result(drive(rep, evs))).toMatchObject({
+      outcome: "hit",
+      touchedTargetId: "right>left",
+      hand: "right",
+    });
   });
 
   it("a sound while both hands are still at the start is ignored", () => {
@@ -154,7 +203,7 @@ describe("LaptopRep", () => {
     const r = result(drive(rep, [...sweep("left", 0.1, 3200, 6400)]));
     expect(r).toMatchObject({
       outcome: "hit",
-      touchedTargetId: "left",
+      touchedTargetId: "left>left",
       rawMs: null,
       correctedMs: null,
       lowerPrecision: true,
@@ -219,5 +268,18 @@ describe("LaptopRep", () => {
     expect(result(drive(rep, [{ type: "onset", t: 3400 }]))).toBeUndefined();
     expect(result(drive(rep, [{ type: "tick", t: 3549 }]))).toBeUndefined();
     expect(result(drive(rep, [{ type: "tick", t: 3550 }]))?.outcome).toBe("hit");
+  });
+});
+
+describe("laptop target ids", () => {
+  it("round-trip and reject junk", () => {
+    for (const id of LAPTOP_TARGETS.cross) {
+      const { hand: h, side } = parseLaptopTargetId(id);
+      expect(laptopTargetId(h, side)).toBe(id);
+    }
+    expect(LAPTOP_TARGETS.cross).toHaveLength(4);
+    expect(LAPTOP_TARGETS.simple).toEqual(["left>left", "right>right"]);
+    for (const bad of ["left", "left>up", ">left", "left>left>left", ""])
+      expect(() => parseLaptopTargetId(bad)).toThrow();
   });
 });

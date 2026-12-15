@@ -35,6 +35,18 @@ describe("planSession", () => {
     }
   });
 
+  it("with two targets, does not just alternate", () => {
+    const plan = planSession(
+      { reps: 200, targetIds: ["a", "b"], delayMinMs: 0, delayMaxMs: 0 },
+      seededRandom(3),
+    );
+    const repeats = plan.filter(
+      (p, i) => i > 0 && p.calledTargetId === plan[i - 1]?.calledTargetId,
+    ).length;
+    expect(repeats).toBeGreaterThan(50);
+    expect(repeats).toBeLessThan(150);
+  });
+
   it("with one target, repeats it", () => {
     const plan = planSession(
       { reps: 3, targetIds: ["t1"], delayMinMs: 0, delayMaxMs: 0 },

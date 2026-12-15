@@ -152,6 +152,8 @@ in `docs/brief.md` is changed or a gap in it is filled. Newest last.
   drawn from a seeded generator, never the same target twice in a row.
 - **Consequences:** Session medians always rest on the configured number of reps unless the
   player keeps jumping the gun. The seed and the drawn targets and delays are in the trace.
+  With only two targets, repeats are allowed: forbidding them would make the sequence strictly
+  alternate.
 
 ## 15. Laptop profile: upright laptop, hit the desk left or right
 
@@ -163,5 +165,10 @@ in `docs/brief.md` is changed or a gap in it is filled. Newest last.
   times the hit and the side is the direction the hand moved from its start, so the hit can be
   out of view. Built before the Desk calibration screen because it needs no calibration and
   shares the drill and results screens.
-- **Consequences:** Only two targets. Without a heard hit there is no time, only a side. Timing
+- **Cues per hand:** the cue names a hand and a side. "Simple" calls each hand to its own
+  side (2 cues); "cross" calls either hand to either side (4 cues, including cross-body
+  reaches). Hands are named by start position. After the cue, if one started hand disappears
+  while one unknown hand appears, they are taken to be the same hand, so a cross-body sweep too
+  fast for the tracker keeps its identity.
+- **Consequences:** At most four targets. Without a heard hit there is no time, only a side. Timing
   precision equals the audio-timed Desk reps. Personal bests are kept per profile.

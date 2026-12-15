@@ -15,8 +15,10 @@ export interface PlannedRep {
 
 /**
  * Draws the session's reps up front from `random` (values in [0, 1)), so a session is
- * reproducible from its seed and the trace records exactly what was planned. The same target
- * is never called twice in a row: a repeat lets the player stay on the target's side.
+ * reproducible from its seed and the trace records exactly what was planned. With three or
+ * more targets the same target is never called twice in a row (a repeat lets the player stay
+ * on its side); with two, that rule would make the sequence strictly alternate, so repeats
+ * are allowed.
  */
 export function planSession(config: SessionPlanConfig, random: () => number): PlannedRep[] {
   const { reps, targetIds, delayMinMs, delayMaxMs } = config;
@@ -25,7 +27,7 @@ export function planSession(config: SessionPlanConfig, random: () => number): Pl
   const plan: PlannedRep[] = [];
   let previous: string | undefined;
   for (let index = 0; index < reps; index++) {
-    const choices = targetIds.length > 1 ? targetIds.filter((id) => id !== previous) : targetIds;
+    const choices = targetIds.length > 2 ? targetIds.filter((id) => id !== previous) : targetIds;
     const calledTargetId = choices[
       Math.min(choices.length - 1, Math.floor(random() * choices.length))
     ] as string;

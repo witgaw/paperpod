@@ -5,15 +5,39 @@ import type { LandmarkFrame, Point } from "./types";
 
 export type Side = "left" | "right";
 
+/** Target ids for Laptop mode: which hand, to which side, e.g. "right>left" (crossing over). */
+export function laptopTargetId(hand: Side, side: Side): string {
+  return `${hand}>${side}`;
+}
+
+export function parseLaptopTargetId(id: string): { hand: Side; side: Side } {
+  const parts = id.split(">");
+  const ok = (v: string | undefined): v is Side => v === "left" || v === "right";
+  const [hand, side] = parts;
+  if (parts.length !== 2 || !ok(hand) || !ok(side))
+    throw new Error(`Not a Laptop target id: ${id}`);
+  return { hand, side };
+}
+
+/** Each hand to its own side, or (cross) either hand to either side. */
+export const LAPTOP_TARGETS = {
+  simple: [laptopTargetId("left", "left"), laptopTargetId("right", "right")],
+  cross: (["left", "right"] as const).flatMap((h) =>
+    (["left", "right"] as const).map((s) => laptopTargetId(h, s)),
+  ),
+};
+
 /**
  * Laptop mode: the laptop stands upright, its webcam facing the player, who raises both hands
- * in view and hits the desk to the left or right when that half of the screen lights up. The
- * desk spot can be out of view: the microphone times the hit, and the side is the direction
- * the hand moved from where it started.
+ * in view. The cue names a hand and a side; the player hits the desk on that side with that
+ * hand. The desk spot can be out of view: the microphone times the hit, and the side is the
+ * direction the hand moved from where it started. Hands are named by where they started (the
+ * one further left is the left hand), not by MediaPipe's handedness label.
  */
 export interface LaptopRepConfig {
   /** Frame width / height. */
   aspect: number;
+  calledHand: Side;
   calledSide: Side;
   cueType: CueType;
   delayMs: number;
@@ -51,7 +75,7 @@ export type LaptopEvent =
 export type LaptopEffect =
   | { type: "armed"; t: number; cueAt: number }
   | { type: "disarmed"; t: number }
-  | { type: "showCue"; side: Side }
+  | { type: "showCue"; hand: Side; side: Side }
   | { type: "result"; record: RepRecord };
 
 type Phase = "waiting" | "armed" | "cueRequested" | "cued" | "done";
@@ -59,8 +83,9 @@ type Phase = "waiting" | "armed" | "cueRequested" | "cued" | "done";
 interface Armed {
   id: number;
   start: Point;
+  /** Which hand this is, by start position. */
   side: Side;
-  /** Last seen palm position (vision timestamps corrected by visionOffsetMs). */
+  /** Palm positions seen since arming, vision timestamps corrected by visionOffsetMs. */
   samples: { t: number; p: Point }[];
   lastSeen: number;
 }
@@ -96,7 +121,8 @@ export class LaptopRep {
       case "tick":
         if (this.phase === "armed" && event.t >= this.cueAt) {
           this.phase = "cueRequested";
-          return [{ type: "showCue", side: this.config.calledSide }];
+          const { calledHand: hand, calledSide: side } = this.config;
+          return [{ type: "showCue", hand, side }];
         }
         return this.maybeFinish();
       case "cueShown":
@@ -113,6 +139,29 @@ export class LaptopRep {
     if (this.phase === "waiting") return this.tryArm(hands, frame.t);
 
     const palm = (h: TrackedHand) => h.contacts[PALM_CONTACT] as Point;
+    if (this.phase === "cued") {
+      // A fast sweep across the body, or a dropout longer than the tracker bridges, starts new
+      // tracks. After the cue only the two started hands are in play, so unknown hands take
+      // over the identities of missing ones, nearest to where each was last seen first.
+      const missing = this.armed.filter((a) => !hands.some((h) => h.id === a.id));
+      const unknown = hands.filter((h) => !this.armed.some((a) => a.id === h.id));
+      const pairs = missing.flatMap((a) =>
+        unknown.map((h) => {
+          const last = (a.samples[a.samples.length - 1] as { p: Point }).p;
+          const p = palm(h);
+          return { a, h, d: Math.hypot((p.x - last.x) * this.config.aspect, p.y - last.y) };
+        }),
+      );
+      pairs.sort((x, y) => x.d - y.d);
+      const taken = new Set<number>();
+      const rebound = new Set<Armed>();
+      for (const { a, h } of pairs) {
+        if (rebound.has(a) || taken.has(h.id)) continue;
+        a.id = h.id;
+        rebound.add(a);
+        taken.add(h.id);
+      }
+    }
     for (const a of this.armed) {
       const h = hands.find((x) => x.id === a.id);
       if (h) {
@@ -194,43 +243,38 @@ export class LaptopRep {
       // A hit counts once a hand has moved out to a side; a sound with both hands still
       // near their starts (a door, a cough) is ignored.
       const move = this.sideMove(o + afterMs);
-      if (move) return this.finish(this.touch(o, move, "audio"));
+      if (move) return this.finish(this.touch(o, move));
     }
     if (this.now < end + settle) return [];
     const move = this.sideMove(end);
-    return this.finish(
-      move ? this.touch(null, move, "vision") : this.record("timeout", { t0: this.t0 }),
-    );
+    return this.finish(move ? this.touch(null, move) : this.record("timeout", { t0: this.t0 }));
   }
 
-  private touch(
-    onset: number | null,
-    move: { side: Side; hand: Side },
-    source: "audio" | "vision",
-  ): RepRecord {
-    const { cueType, visualOffsetMs, minReactionMs, calledSide } = this.config;
+  private touch(onset: number | null, move: { side: Side; hand: Side }): RepRecord {
+    const { cueType, visualOffsetMs, minReactionMs, calledHand, calledSide } = this.config;
+    const touchedTargetId = laptopTargetId(move.hand, move.side);
+    const correct = touchedTargetId === laptopTargetId(calledHand, calledSide);
     if (onset === null) {
       // Moved to a side but no hit was heard: the side is known, the time is not.
-      return this.record(move.side === calledSide ? "hit" : "wrong", {
+      return this.record(correct ? "hit" : "wrong", {
         t0: this.t0,
-        touchedTargetId: move.side,
+        touchedTargetId,
         hand: move.hand,
-        source,
+        source: "vision",
         lowerPrecision: true,
       });
     }
     const rawMs = onset - this.t0;
     const correctedMs = rawMs - (cueType === "visual" ? visualOffsetMs : 0);
-    const outcome =
-      correctedMs < minReactionMs ? "tooEarly" : move.side === calledSide ? "hit" : "wrong";
+    const outcome = correctedMs < minReactionMs ? "tooEarly" : correct ? "hit" : "wrong";
     return this.record(outcome, {
       t0: this.t0,
-      touchedTargetId: move.side,
+      touchedTargetId,
       hand: move.hand,
       touchT: onset,
       rawMs,
       correctedMs,
-      source,
+      source: "audio",
       lowerPrecision: false,
     });
   }
@@ -239,7 +283,7 @@ export class LaptopRep {
     return {
       outcome,
       cueType: this.config.cueType,
-      calledTargetId: this.config.calledSide,
+      calledTargetId: laptopTargetId(this.config.calledHand, this.config.calledSide),
       touchedTargetId: null,
       hand: null,
       t0: null,
