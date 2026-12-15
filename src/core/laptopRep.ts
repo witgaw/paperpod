@@ -1,6 +1,7 @@
 import type { CueType, RepRecord } from "./deskRep";
 import { PALM_CONTACT } from "./geometry";
 import { DEFAULT_TRACKER_CONFIG, HandTracker, type TrackedHand } from "./handTracker";
+import { windowCovered } from "./settle";
 import type { LandmarkFrame, Point } from "./types";
 
 export type Side = "left" | "right";
@@ -94,6 +95,8 @@ export class LaptopRep {
   private readonly tracker: HandTracker;
   private phase: Phase = "waiting";
   private now = Number.NEGATIVE_INFINITY;
+  /** Timestamp of the latest frame seen, corrected by visionOffsetMs. */
+  private lastFrameT = Number.NEGATIVE_INFINITY;
   private stillSince: number | null = null;
   private armed: Armed[] = [];
   private cueAt = Number.POSITIVE_INFINITY;
@@ -136,6 +139,7 @@ export class LaptopRep {
   private onFrame(frame: LandmarkFrame): LaptopEffect[] {
     const hands = this.tracker.update(frame);
     if (!hands) return [];
+    this.lastFrameT = frame.t - this.config.visionOffsetMs;
     if (this.phase === "waiting") return this.tryArm(hands, frame.t);
 
     const palm = (h: TrackedHand) => h.contacts[PALM_CONTACT] as Point;
@@ -234,18 +238,18 @@ export class LaptopRep {
 
   private maybeFinish(): LaptopEffect[] {
     if (this.phase !== "cued") return [];
-    const { timeoutMs, afterMs, visionOffsetMs } = this.config;
-    const settle = afterMs + Math.max(0, visionOffsetMs);
+    const { timeoutMs, afterMs } = this.config;
+    const covered = (until: number) => windowCovered(until, this.lastFrameT, this.now);
     const end = this.t0 + timeoutMs;
     for (const o of [...this.onsets].sort((a, b) => a - b)) {
       if (o < this.t0 || o > end) continue;
-      if (this.now < o + settle) return [];
+      if (!covered(o + afterMs)) return [];
       // A hit counts once a hand has moved out to a side; a sound with both hands still
       // near their starts (a door, a cough) is ignored.
       const move = this.sideMove(o + afterMs);
       if (move) return this.finish(this.touch(o, move));
     }
-    if (this.now < end + settle) return [];
+    if (!covered(end + afterMs)) return [];
     const move = this.sideMove(end);
     return this.finish(move ? this.touch(null, move) : this.record("timeout", { t0: this.t0 }));
   }

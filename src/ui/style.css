@@ -94,3 +94,158 @@ select {
 label {
   font-size: 1.1rem;
 }
+.menu {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 24px;
+}
+button.secondary {
+  background: #333;
+  color: var(--fg);
+}
+.setup {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 640px;
+}
+.setup fieldset {
+  border: 1px solid #333;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.setup input[type="number"] {
+  font: inherit;
+  font-size: 1.1rem;
+  width: 6em;
+  padding: 0.4em;
+  border-radius: 8px;
+}
+.setup details label {
+  display: block;
+  margin-block: 8px;
+}
+.choice {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+/* The drill covers the whole screen; the cue must be readable from a metre away. */
+.drill {
+  position: fixed;
+  inset: 0;
+  background: #000;
+  z-index: 10;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.drill.hidden {
+  display: none;
+}
+.drill .half.left {
+  border-right: 2px solid #222;
+}
+.drill .cue {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 40vmin;
+  line-height: 1;
+  color: var(--accent);
+  font-weight: 700;
+  visibility: hidden;
+}
+.drill .cue.visible {
+  visibility: visible;
+}
+.drill .cue.over-left {
+  left: 25%;
+}
+.drill .cue.over-right {
+  left: 75%;
+}
+.drill .hud {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 12px);
+  left: 16px;
+  right: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 1.5rem;
+}
+.drill .message {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 18%;
+  text-align: center;
+  font-size: clamp(1.5rem, 5vw, 3rem);
+  padding-inline: 16px;
+}
+.drill .feedback {
+  font-size: clamp(3rem, 14vw, 9rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.drill .feedback.hit {
+  color: var(--ok);
+}
+.drill .feedback.wrong,
+.drill .feedback.timeout,
+.drill .feedback.falseStart,
+.drill .feedback.tooEarly {
+  color: var(--bad);
+}
+.drill .ready {
+  color: var(--muted);
+}
+.drill .footer {
+  position: absolute;
+  bottom: calc(env(safe-area-inset-bottom) + 12px);
+  left: 16px;
+  right: 16px;
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  align-items: flex-end;
+  color: var(--muted);
+}
+.drill .warn {
+  color: var(--bad);
+}
+.drill video.mini {
+  width: min(28vw, 240px);
+  border-radius: 8px;
+  transform: scaleX(-1);
+}
+.results .stats.big dd {
+  font-size: 2.25rem;
+}
+.results .actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-block: 16px;
+}
+.results table {
+  border-collapse: collapse;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+.results th,
+.results td {
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 1px solid #222;
+}
+.results table[data-stat="reps"] tr.hit td:last-child {
+  color: var(--ok);
+}
+.results table[data-stat="reps"] tbody tr:not(.hit) td:last-child {
+  color: var(--bad);
+}

@@ -1,5 +1,6 @@
 import { FilesetResolver, HandLandmarker } from "@mediapipe/tasks-vision";
 import type { HandObservation } from "../core/types";
+import { testHooks } from "./testHooks";
 
 export type Delegate = "GPU" | "CPU";
 
@@ -12,6 +13,8 @@ export interface Landmarker {
 
 /** Loads the self-hosted model and WASM runtime; tries the GPU delegate, then the CPU. */
 export async function createLandmarker(): Promise<Landmarker> {
+  const fake = testHooks()?.landmarker;
+  if (fake) return fake;
   const base = import.meta.env.BASE_URL;
   const fileset = await FilesetResolver.forVisionTasks(`${base}mediapipe/wasm`);
   let lastError: unknown;

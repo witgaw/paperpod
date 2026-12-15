@@ -172,3 +172,17 @@ in `docs/brief.md` is changed or a gap in it is filled. Newest last.
   fast for the tracker keeps its identity.
 - **Consequences:** At most four targets. Without a heard hit there is no time, only a side. Timing
   precision equals the audio-timed Desk reps. Personal bests are kept per profile.
+
+## 16. Decisions wait for frames, not for the wall clock
+
+- **Context:** Frames are stamped with their capture time but reach the core after camera and
+  inference latency, tens to hundreds of ms later. The reps decided a window ("250 ms after the
+  onset", "the time limit") once the wall clock had passed it, with whatever frames had arrived.
+  Mid-window hits recovered, because undecided onsets are re-checked on every frame, but a hit
+  just inside the time limit on a slow device was judged a timeout before the frames showing
+  it arrived.
+- **Decision:** A window is decided once a frame stamped at or after its end (corrected by
+  `visionOffsetMs`) has arrived, or one second after its end by the wall clock if the camera
+  stalls (`src/core/settle.ts`). Both Desk and Laptop reps use it.
+- **Consequences:** Results appear one frame latency later, which the player does not notice.
+  A stalled camera delays a decision by at most a second.

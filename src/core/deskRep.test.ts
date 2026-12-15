@@ -234,7 +234,8 @@ describe("DeskRep touches", () => {
     const { rep } = cuedRep();
     const effects = drive(rep, [...reach(centre("t2"), 3330, 3500), { type: "onset", t: 3321 }]);
     expect(result(effects)).toBeUndefined();
-    const r = result(drive(rep, [{ type: "tick", t: 3600 }]));
+    // Decided once a frame covering the window after the onset (3321 + 250) arrives.
+    const r = result(drive(rep, [both(3600, L, centre("t2"))]));
     expect(r).toMatchObject({
       outcome: "hit",
       touchedTargetId: "t2",
@@ -248,12 +249,42 @@ describe("DeskRep touches", () => {
     });
   });
 
-  it("waits for the window after the onset before deciding", () => {
+  it("waits for frames covering the window after the onset, not the wall clock", () => {
     const { rep } = cuedRep();
     drive(rep, reach(centre("t2"), 3330, 3400));
     drive(rep, [{ type: "onset", t: 3321 }]);
-    expect(result(drive(rep, [{ type: "tick", t: 3570 }]))).toBeUndefined();
-    expect(result(drive(rep, [{ type: "tick", t: 3571 }]))).toBeDefined();
+    // The wall clock passing the window decides nothing: those frames may still be in flight.
+    expect(result(drive(rep, [{ type: "tick", t: 3800 }]))).toBeUndefined();
+    expect(result(drive(rep, [both(3570, L, centre("t2"))]))).toBeUndefined();
+    expect(result(drive(rep, [both(3571, L, centre("t2"))]))).toBeDefined();
+  });
+
+  it("if the camera stalls, decides a second after the window anyway", () => {
+    const { rep } = cuedRep();
+    drive(rep, reach(centre("t2"), 3330, 3400));
+    drive(rep, [{ type: "onset", t: 3321 }]);
+    expect(result(drive(rep, [{ type: "tick", t: 4570 }]))).toBeUndefined();
+    expect(result(drive(rep, [{ type: "tick", t: 4571 }]))?.outcome).toBe("hit");
+  });
+
+  it("with a lagging camera, a hit just inside the time limit is not taken for a timeout", () => {
+    // Frames reach the core 350 ms after their capture time (a slow phone at low frame rate);
+    // the onset arrives promptly. The hit lands 30 ms before the 3 s limit. By the wall clock
+    // the limit has passed long before the frames showing the hand at the target are in.
+    const { rep } = cuedRep();
+    const frames = [...range(3000, 5800).map((t) => both(t)), ...reach(centre("t2"), 5980, 6600)];
+    const out: DeskEffect[] = [];
+    let onsetSent = false;
+    for (const f of frames) {
+      const t = f.type === "frame" ? f.frame.t : 0;
+      if (!onsetSent && t + 350 >= 5970) {
+        onsetSent = true;
+        out.push(...rep.step({ type: "onset", t: 5970 }));
+      }
+      out.push(...rep.step({ type: "tick", t: t + 350 }), ...rep.step(f));
+      if (rep.done) break;
+    }
+    expect(result(out)).toMatchObject({ outcome: "hit", touchedTargetId: "t2", rawMs: 2970 });
   });
 
   it("wrong target", () => {
@@ -312,8 +343,8 @@ describe("DeskRep touches", () => {
       range(3000, 6240).map((t) => both(t)),
     );
     expect(result([...effects, ...mid])).toBeUndefined();
-    expect(result(drive(rep, [{ type: "tick", t: 6249 }]))).toBeUndefined();
-    const r = result(drive(rep, [{ type: "tick", t: 6250 }]));
+    expect(result(drive(rep, [both(6249)]))).toBeUndefined();
+    const r = result(drive(rep, [both(6250)]));
     expect(r).toMatchObject({ outcome: "timeout", t0: 3000, touchedTargetId: null, rawMs: null });
   });
 

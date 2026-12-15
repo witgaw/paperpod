@@ -159,7 +159,7 @@ describe("LaptopRep", () => {
       { type: "frame", frame: frame(3266, hand(L), hand({ x: 0.08, y: 0.7 })) },
       { type: "frame", frame: frame(3299, hand(L), hand({ x: 0.06, y: 0.7 })) },
       { type: "onset", t: 3300 },
-      { type: "tick", t: 3600 },
+      { type: "frame", frame: frame(3460, hand(L), hand({ x: 0.06, y: 0.7 })) },
     ];
     expect(result(drive(rep, evs))).toMatchObject({
       outcome: "hit",
@@ -177,7 +177,7 @@ describe("LaptopRep", () => {
       { type: "frame", frame: frame(3299, hand(L), hand({ x: 0.06, y: 0.7 })) },
       { type: "frame", frame: frame(3332, hand(L), hand({ x: 0.06, y: 0.7 })) },
       { type: "onset", t: 3300 },
-      { type: "tick", t: 3600 },
+      { type: "frame", frame: frame(3460, hand(L), hand({ x: 0.06, y: 0.7 })) },
     ];
     expect(result(drive(rep, evs))).toMatchObject({
       outcome: "hit",
@@ -262,12 +262,41 @@ describe("LaptopRep", () => {
     expect(r).toMatchObject({ outcome: "tooEarly", rawMs: 120, correctedMs: 80 });
   });
 
-  it("waits for vision to catch up before deciding on an onset", () => {
+  it("waits for frames covering the onset's window, not the wall clock", () => {
     const rep = cued();
     drive(rep, sweep("left", 0.1, 3200, 3400));
     expect(result(drive(rep, [{ type: "onset", t: 3400 }]))).toBeUndefined();
-    expect(result(drive(rep, [{ type: "tick", t: 3549 }]))).toBeUndefined();
-    expect(result(drive(rep, [{ type: "tick", t: 3550 }]))?.outcome).toBe("hit");
+    expect(result(drive(rep, [{ type: "tick", t: 3700 }]))).toBeUndefined();
+    expect(result(drive(rep, [both(3549, { x: 0.1, y: 0.7 })]))).toBeUndefined();
+    expect(result(drive(rep, [both(3550, { x: 0.1, y: 0.7 })]))?.outcome).toBe("hit");
+  });
+
+  it("with a lagging camera, a hit just inside the time limit is not taken for a timeout", () => {
+    // Frames reach the core 350 ms after capture (a slow phone at low frame rate). The hit
+    // lands 50 ms before the 3 s limit. When the wall clock passes the limit, the frames in
+    // hand still show both hands near the start.
+    const rep = cued();
+    const events = [...range(3000, 5700).map((t) => both(t)), ...sweep("left", 0.1, 5750, 6600)];
+    const out: LaptopEffect[] = [];
+    let onsetSent = false;
+    for (const f of events) {
+      const t = f.type === "frame" ? f.frame.t : 0;
+      if (!onsetSent && t + 350 >= 5950) {
+        onsetSent = true;
+        out.push(...rep.step({ type: "onset", t: 5950 }));
+      }
+      out.push(...rep.step({ type: "tick", t: t + 350 }), ...rep.step(f));
+      if (rep.done) break;
+    }
+    expect(result(out)).toMatchObject({ outcome: "hit", rawMs: 2950, source: "audio" });
+  });
+
+  it("if the camera stalls, decides a second after the window anyway", () => {
+    const rep = cued();
+    drive(rep, sweep("left", 0.1, 3200, 3400));
+    drive(rep, [{ type: "onset", t: 3400 }]);
+    expect(result(drive(rep, [{ type: "tick", t: 4549 }]))).toBeUndefined();
+    expect(result(drive(rep, [{ type: "tick", t: 4550 }]))?.outcome).toBe("hit");
   });
 });
 

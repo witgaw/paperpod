@@ -1,6 +1,7 @@
 import { DEFAULT_FUSION_CONFIG, type FusionConfig, fuseTouch } from "./fusion";
 import { inZone, PALM_CONTACT } from "./geometry";
 import { DEFAULT_TRACKER_CONFIG, type TrackedHand } from "./handTracker";
+import { windowCovered } from "./settle";
 import type { LandmarkFrame, Point, Zone } from "./types";
 import {
   DEFAULT_VISION_CONFIG,
@@ -92,6 +93,8 @@ export class DeskRep {
   private readonly fusion: FusionConfig;
   private phase: Phase = "waiting";
   private now = Number.NEGATIVE_INFINITY;
+  /** Timestamp of the latest frame seen, corrected by visionOffsetMs. */
+  private lastFrameT = Number.NEGATIVE_INFINITY;
   /** Track id resting on each pad, kept with hysteresis. */
   private onPad: Partial<Record<PadSide, number>> = {};
   private lastSeen: Partial<Record<PadSide, number>> = {};
@@ -148,6 +151,7 @@ export class DeskRep {
   private onFrame(frame: LandmarkFrame): DeskEffect[] {
     const vf = this.detector.push(frame);
     if (!vf) return [];
+    this.lastFrameT = frame.t - this.config.visionOffsetMs;
     this.updatePads(vf.hands, frame.t);
 
     if (this.phase === "cued") {
@@ -234,7 +238,7 @@ export class DeskRep {
   private maybeFinish(): DeskEffect[] {
     if (this.phase !== "cued") return [];
     const { windowAfterMs } = this.fusion;
-    const settle = windowAfterMs + Math.max(0, this.config.visionOffsetMs);
+    const covered = (end: number) => windowCovered(end, this.lastFrameT, this.now);
     const fused = fuseTouch(
       {
         t0: this.t0,
@@ -245,8 +249,8 @@ export class DeskRep {
       },
       this.fusion,
     );
-    if (fused && this.now >= fused.t + settle) return this.finish(this.touchRecord(fused));
-    if (this.now >= this.t0 + this.config.timeoutMs + settle) {
+    if (fused && covered(fused.t + windowAfterMs)) return this.finish(this.touchRecord(fused));
+    if (covered(this.t0 + this.config.timeoutMs + windowAfterMs)) {
       return this.finish(this.record("timeout", { t0: this.t0 }));
     }
     return [];

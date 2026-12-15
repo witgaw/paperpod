@@ -1,11 +1,13 @@
 import { useEffect, useState } from "preact/hooks";
 import { pickLanguage, translator } from "../i18n";
 import { Debug } from "./Debug";
+import { Laptop } from "./Laptop";
 
 const route = () => window.location.hash.replace(/^#/, "");
 
 export function App() {
-  const t = translator(pickLanguage(navigator.language));
+  const lang = pickLanguage(navigator.language);
+  const t = translator(lang);
   const [page, setPage] = useState(route());
   useEffect(() => {
     const onHash = () => setPage(route());
@@ -13,14 +15,26 @@ export function App() {
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
 
+  const back = (
+    <nav>
+      <a href="#home">{t("nav.back")}</a>
+    </nav>
+  );
   if (page === "debug") {
     return (
       <main>
-        <nav>
-          <a href="#home">{t("nav.back")}</a>
-        </nav>
+        {back}
         <h1>{t("debug.title")}</h1>
         <Debug t={t} />
+      </main>
+    );
+  }
+  if (page === "laptop") {
+    return (
+      <main>
+        {back}
+        <h1>{t("laptop.title")}</h1>
+        <Laptop t={t} lang={lang} />
       </main>
     );
   }
@@ -28,7 +42,8 @@ export function App() {
     <main>
       <h1>{t("app.name")}</h1>
       <p>{t("app.tagline")}</p>
-      <nav>
+      <nav class="menu">
+        <a href="#laptop">{t("nav.laptop")}</a>
         <a href="#debug">{t("nav.debug")}</a>
       </nav>
     </main>
