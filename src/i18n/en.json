@@ -1,4 +1,26 @@
 {
   "app.name": "paperpod",
-  "app.tagline": "Reaction trainer with paper targets"
+  "app.tagline": "Reaction trainer with paper targets",
+  "nav.debug": "Debug",
+  "nav.back": "Back",
+  "debug.title": "Debug",
+  "debug.start": "Start camera and microphone",
+  "debug.stop": "Stop",
+  "debug.starting": "Starting...",
+  "debug.error": "Could not start",
+  "debug.commit": "Build",
+  "debug.fps": "Frames per second",
+  "debug.hands": "Hands",
+  "debug.clock": "Frame clock",
+  "debug.delegate": "Hand model",
+  "debug.camera": "Camera",
+  "debug.mic": "Microphone",
+  "debug.micOff": "off (vision only)",
+  "debug.noise": "Noise floor",
+  "debug.onsets": "Sounds",
+  "debug.onsetsEmpty": "Tap the desk to see sounds here",
+  "verdict.accepted": "accepted",
+  "verdict.weak": "too quiet",
+  "verdict.notSharp": "not sharp",
+  "verdict.refractory": "too soon after the last"
 }

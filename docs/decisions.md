@@ -126,3 +126,18 @@ in `docs/brief.md` is changed or a gap in it is filled. Newest last.
 - **Consequences:** Same runtime behaviour (everything from the app's origin, no CDN), no
   15 MB binary in git history per upgrade, and API and runtime cannot drift apart. Upgrading
   MediaPipe is a `package.json` change plus checking the model still loads.
+
+## 13. A Content-Security-Policy enforces "no network after load"
+
+- **Context:** MediaPipe Tasks posts usage metrics to `odml.pa.googleapis.com` and has no
+  option to turn this off (its README puts obtaining user consent on the app). The browser
+  test's no-foreign-requests check caught it. The brief allows no network requests after the
+  first load and no analytics.
+- **Decision:** The production build carries a CSP meta tag with `connect-src 'self'` (and
+  `default-src 'self'`, `script-src 'self' 'wasm-unsafe-eval'` for the WASM runtime), so the
+  browser blocks any request to another host from any library. The browser tests check the
+  policy blocks a cross-origin fetch, and the no-foreign-requests check runs on every test.
+- **Consequences:** No metrics leave the device. A library that needs a CDN or remote config
+  fails loudly instead of silently phoning home. `'wasm-unsafe-eval'` needs Safari 16 or newer,
+  which every iPhone the brief targets (12 or newer) can run. The dev server runs without the
+  policy, so check network behaviour against a build (`npm run build && npm run preview`).

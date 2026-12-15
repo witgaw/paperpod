@@ -1,4 +1,26 @@
 {
   "app.name": "paperpod",
-  "app.tagline": "Trening reakcji z papierowymi celami"
+  "app.tagline": "Trening reakcji z papierowymi celami",
+  "nav.debug": "Diagnostyka",
+  "nav.back": "Wstecz",
+  "debug.title": "Diagnostyka",
+  "debug.start": "Włącz kamerę i mikrofon",
+  "debug.stop": "Zatrzymaj",
+  "debug.starting": "Uruchamianie...",
+  "debug.error": "Nie udało się uruchomić",
+  "debug.commit": "Wersja",
+  "debug.fps": "Klatki na sekundę",
+  "debug.hands": "Dłonie",
+  "debug.clock": "Zegar klatek",
+  "debug.delegate": "Model dłoni",
+  "debug.camera": "Kamera",
+  "debug.mic": "Mikrofon",
+  "debug.micOff": "wyłączony (tylko obraz)",
+  "debug.noise": "Poziom szumu",
+  "debug.onsets": "Dźwięki",
+  "debug.onsetsEmpty": "Stuknij w biurko, żeby zobaczyć dźwięki",
+  "verdict.accepted": "przyjęty",
+  "verdict.weak": "za cichy",
+  "verdict.notSharp": "nieostry",
+  "verdict.refractory": "za szybko po poprzednim"
 }

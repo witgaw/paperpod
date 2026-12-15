@@ -52,6 +52,7 @@ only; Markdown is written by hand.
 - Hyphens only in all text; no en or em dashes.
 - No names of real people in committed files. The user is "the player".
 - No network requests after the first load. No analytics, no CDNs; self-host every asset.
+  The build's Content-Security-Policy (`vite.config.ts`) enforces this; do not loosen it.
 - Record every new third-party asset or library shipped to users in `THIRD_PARTY_NOTICES.md`.
 
 ## Device testing

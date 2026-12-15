@@ -24,3 +24,14 @@ test("fake camera and microphone are available", async ({ page }) => {
   });
   expect(tracks).toEqual(["audio", "video"]);
 });
+
+test("the content security policy blocks requests to other hosts", async ({ page }) => {
+  await page.goto("/");
+  const outcome = await page.evaluate(() =>
+    fetch("https://example.com/").then(
+      () => "sent",
+      () => "blocked",
+    ),
+  );
+  expect(outcome).toBe("blocked");
+});
