@@ -15,6 +15,7 @@ interface Stats {
   delegate: string;
   camera: string;
   mic: string | null;
+  micError: string | null;
   noiseDb: number | null;
   onsets: TraceOnset[];
 }
@@ -33,6 +34,7 @@ const EMPTY: Stats = {
   delegate: "",
   camera: "",
   mic: null,
+  micError: null,
   noiseDb: null,
   onsets: [],
 };
@@ -96,6 +98,7 @@ export function Debug({ t }: { t: (key: MessageKey) => string }) {
           })
         : null;
       s.mic = mic ? `${mic.sampleRate} Hz` : null;
+      s.micError = media.audioError;
       const landmarker = await createLandmarker();
       s.delegate = landmarker.delegate;
       const loop = startFrameLoop(video, landmarker, true, (frame, clock) => {
@@ -136,7 +139,12 @@ export function Debug({ t }: { t: (key: MessageKey) => string }) {
     ["debug.clock", stats.clock ?? "-"],
     ["debug.delegate", stats.delegate || "-"],
     ["debug.camera", stats.camera || "-"],
-    ["debug.mic", state === "running" ? (stats.mic ?? t("debug.micOff")) : "-"],
+    [
+      "debug.mic",
+      state !== "running"
+        ? "-"
+        : (stats.mic ?? `${t("debug.micOff")}${stats.micError ? ` (${stats.micError})` : ""}`),
+    ],
     ["debug.noise", stats.noiseDb === null ? "-" : `${stats.noiseDb.toFixed(0)} dB`],
   ];
 

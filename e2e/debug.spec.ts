@@ -28,3 +28,43 @@ test("debug screen runs the camera, hand model and microphone pipeline", async (
   await page.getByRole("button", { name: "Stop" }).click();
   await expect(page.getByRole("button", { name: "Start camera and microphone" })).toBeVisible();
 });
+
+const startDebug = async (page: import("@playwright/test").Page) => {
+  await page.goto("/#debug");
+  await page.getByRole("button", { name: "Start camera and microphone" }).click();
+  await expect(page.getByRole("button", { name: "Stop" })).toBeVisible({ timeout: 45_000 });
+};
+
+test("microphone still starts when the combined camera and microphone request fails", async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  // Some Android devices reject video and audio requested together but allow each alone.
+  await page.addInitScript(() => {
+    const original = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+    navigator.mediaDevices.getUserMedia = (c?: MediaStreamConstraints) =>
+      c?.audio && c?.video
+        ? Promise.reject(new DOMException("Could not start video source", "NotReadableError"))
+        : original(c);
+  });
+  await startDebug(page);
+  await expect(page.locator('[data-stat="debug.mic"]')).toHaveText(/\d+ Hz/);
+});
+
+test("a denied microphone shows why and the camera keeps running", async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.addInitScript(() => {
+    const original = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+    navigator.mediaDevices.getUserMedia = (c?: MediaStreamConstraints) =>
+      c?.audio
+        ? Promise.reject(new DOMException("Permission denied", "NotAllowedError"))
+        : original(c);
+  });
+  await startDebug(page);
+  await expect(page.locator('[data-stat="debug.mic"]')).toHaveText(
+    "off (vision only) (NotAllowedError: Permission denied)",
+  );
+  await expect
+    .poll(async () => Number(await page.locator('[data-stat="debug.fps"]').textContent()))
+    .toBeGreaterThan(0);
+});

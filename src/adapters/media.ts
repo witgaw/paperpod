@@ -2,6 +2,8 @@ export interface MediaStreams {
   video: MediaStream;
   /** Null when the microphone was denied or is unavailable; the app falls back to vision only. */
   audio: MediaStream | null;
+  /** Why the microphone is unavailable, e.g. "NotAllowedError: Permission denied". */
+  audioError: string | null;
 }
 
 /**
@@ -14,9 +16,14 @@ const RAW_AUDIO: MediaTrackConstraints = {
   autoGainControl: false,
 };
 
+const describe = (e: unknown) =>
+  e instanceof DOMException || e instanceof Error ? `${e.name}: ${e.message}` : String(e);
+
 /**
- * Asks for camera and microphone together (one permission prompt on most browsers). If that
- * fails, retries the camera alone so a denied microphone does not block the session.
+ * Asks for camera and microphone together (one permission prompt on most browsers). Some
+ * Android devices reject the combined request but allow each device on its own, so on
+ * failure the camera and microphone are requested separately. A microphone failure is
+ * reported, not thrown: the session continues vision only.
  */
 export async function openMedia(facing: "user" | "environment"): Promise<MediaStreams> {
   const video: MediaTrackConstraints = {
@@ -30,10 +37,16 @@ export async function openMedia(facing: "user" | "environment"): Promise<MediaSt
     return {
       video: new MediaStream(both.getVideoTracks()),
       audio: new MediaStream(both.getAudioTracks()),
+      audioError: null,
     };
   } catch {
-    const only = await navigator.mediaDevices.getUserMedia({ video });
-    return { video: only, audio: null };
+    const videoOnly = await navigator.mediaDevices.getUserMedia({ video });
+    try {
+      const audio = await navigator.mediaDevices.getUserMedia({ audio: RAW_AUDIO });
+      return { video: videoOnly, audio, audioError: null };
+    } catch (e) {
+      return { video: videoOnly, audio: null, audioError: describe(e) };
+    }
   }
 }
 
