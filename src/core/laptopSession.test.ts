@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseLaptopTargetId, type Side } from "./laptopRep";
-import { LaptopSession, type LaptopSessionConfig, type SessionEffect } from "./laptopSession";
+import { LaptopSession, type LaptopSessionConfig } from "./laptopSession";
+import type { SessionEffect } from "./sessionRunner";
 import { frame, hand } from "./testHands";
 import type { TraceHeader } from "./trace";
 import type { Point } from "./types";
@@ -84,7 +85,7 @@ function play(session: LaptopSession, opts: { untilMs: number; falseStartFirst?:
     for (const e of session.tick(t)) {
       step.push(e);
       if (e.type === "showCue") {
-        cue = { hand: e.hand, side: e.side, t0: t };
+        cue = { ...parseLaptopTargetId(e.targetId), t0: t };
         step.push(...session.cueShown(t));
       }
     }
@@ -114,7 +115,7 @@ describe("LaptopSession", () => {
   it("calls the cue it planned, and the trace records the plan and results", () => {
     const s = new LaptopSession(config(), header);
     const fx = play(s, { untilMs: 20000 });
-    const cues = fx.flatMap((e) => (e.type === "showCue" ? [`${e.hand}>${e.side}`] : []));
+    const cues = fx.flatMap((e) => (e.type === "showCue" ? [e.targetId] : []));
     const trace = s.trace();
     expect(trace.reps.map((r) => r.calledTargetId)).toEqual(cues);
     expect(trace.reps.map((r) => r.record?.outcome)).toEqual(["hit", "hit"]);
@@ -155,7 +156,7 @@ describe("LaptopSession", () => {
   it("the same seed gives the same cues", () => {
     const cues = (seed: number) => {
       const fx = play(new LaptopSession(config({ seed, reps: 4 }), header), { untilMs: 60000 });
-      return fx.flatMap((e) => (e.type === "showCue" ? [`${e.hand}>${e.side}`] : []));
+      return fx.flatMap((e) => (e.type === "showCue" ? [e.targetId] : []));
     };
     expect(cues(5)).toEqual(cues(5));
     expect(cues(5)).toHaveLength(4);

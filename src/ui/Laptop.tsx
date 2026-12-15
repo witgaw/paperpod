@@ -7,8 +7,10 @@ import { loadSettings, saveSettings } from "../adapters/storage";
 import { testHooks } from "../adapters/testHooks";
 import { keepScreenOn } from "../adapters/wakeLock";
 import type { RepRecord } from "../core/deskRep";
-import { LaptopSession, type SessionEffect } from "../core/laptopSession";
+import { parseLaptopTargetId } from "../core/laptopRep";
+import { LaptopSession } from "../core/laptopSession";
 import { isDiscarded } from "../core/session";
+import type { SessionEffect } from "../core/sessionRunner";
 import { TRACE_VERSION, type Trace, type TraceHeader, type TraceOnset } from "../core/trace";
 import type { Lang, MessageKey } from "../i18n";
 import { seconds } from "./format";
@@ -126,7 +128,10 @@ export function Laptop({ t, lang }: { t: (key: MessageKey) => string; lang: Lang
           break;
         case "showCue":
           setPrompt(null);
-          showCue(e.hand, e.side);
+          {
+            const { hand, side } = parseLaptopTargetId(e.targetId);
+            showCue(hand, side);
+          }
           // The rAF timestamp of the frame that paints the cue is t0.
           requestAnimationFrame((ts) => {
             const session = running.current?.session;
