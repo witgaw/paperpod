@@ -101,3 +101,16 @@ in `docs/brief.md` is changed or a gap in it is filled. Newest last.
   frame; only a hand with no previous zone falls back to the zone holding the most contact
   points. Direction is measured from the hand's current position toward each zone centre.
 - **Consequences:** Zone choice is stable at rest and follows the approach direction in motion.
+
+## 11. Desk false starts survive tracker identity loss
+
+- **Context:** A fast reach can move a hand further in one frame than the tracker's jump limit
+  (0.3 frame heights, roughly 10 cm at 30 fps on a desk), so the pad hand's track vanishes and
+  a new track appears. Treated as a dropout, a jumped-gun reach would silently disarm instead
+  of showing "too early".
+- **Decision:** While armed, a pad hand that is not seen in a frame where an unknown hand is
+  visible off both pads counts as having left its pad. A pad hand that is simply not seen for
+  longer than the tracker bridges (250 ms) disarms the rep without a false start, and it
+  re-arms when both hands are back and still.
+- **Consequences:** Occlusion and detector dropouts do not punish the player; fast false starts
+  are still caught. A rep is judged on the hands that armed it.
