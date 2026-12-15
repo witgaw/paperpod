@@ -66,6 +66,7 @@ export function Debug({ t }: { t: (key: MessageKey) => string }) {
   const live = useRef<Stats>({ ...EMPTY });
   const frameTimes = useRef<{ t: number; presented: number; ms: number }[]>([]);
   const [resolution, setResolution] = useState<Resolution>("1280x720");
+  const [videoSize, setVideoSize] = useState({ width: 16, height: 9 });
   const [state, setState] = useState<"idle" | "starting" | "running" | "error">("idle");
   const [error, setError] = useState("");
   const [stats, setStats] = useState<Stats>(EMPTY);
@@ -104,11 +105,19 @@ export function Debug({ t }: { t: (key: MessageKey) => string }) {
       const video = videoRef.current as HTMLVideoElement;
       video.srcObject = media.video;
       await video.play();
-      const canvas = canvasRef.current as HTMLCanvasElement;
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
       const s = live.current;
-      Object.assign(s, { ...EMPTY, camera: `${video.videoWidth}x${video.videoHeight}` });
+      Object.assign(s, { ...EMPTY });
+      // The overlay must match the video's own shape, which flips when the phone rotates
+      // (a portrait phone camera delivers 720x1280).
+      const fitOverlay = () => {
+        const canvas = canvasRef.current as HTMLCanvasElement;
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        setVideoSize({ width: video.videoWidth, height: video.videoHeight });
+        s.camera = `${video.videoWidth}x${video.videoHeight}`;
+      };
+      fitOverlay();
+      video.onresize = fitOverlay;
       const mic = media.audio
         ? await startMicrophone(media.audio, (o) => {
             s.onsets = [o, ...s.onsets].slice(0, 12);
@@ -148,6 +157,7 @@ export function Debug({ t }: { t: (key: MessageKey) => string }) {
     session.current = null;
     if (!s) return;
     s.loop.stop();
+    if (videoRef.current) videoRef.current.onresize = null;
     s.landmarker.close();
     void s.mic?.close();
     stopMedia(s.media);
@@ -174,7 +184,14 @@ export function Debug({ t }: { t: (key: MessageKey) => string }) {
 
   return (
     <section class="debug">
-      <div class="preview">
+      <div
+        class="preview"
+        style={{
+          aspectRatio: `${videoSize.width} / ${videoSize.height}`,
+          // Fill the width, but keep a portrait preview from running off the screen.
+          width: `min(100%, calc(70vh * ${videoSize.width / videoSize.height}))`,
+        }}
+      >
         <video ref={videoRef} playsInline muted />
         <canvas ref={canvasRef} />
       </div>

@@ -82,3 +82,27 @@ test("the lower resolution option opens the camera at 640x480", async ({ page })
     timeout: 45_000,
   });
 });
+
+test("the landmark overlay covers exactly the video, whatever its shape", async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.goto("/#debug");
+  // 4:3, unlike a 16:9 laptop camera; a portrait phone camera is similarly off 16:9.
+  await page.getByLabel("Resolution").selectOption("640x480");
+  await page.getByRole("button", { name: "Start camera and microphone" }).click();
+  await expect(page.getByRole("button", { name: "Stop" })).toBeVisible({ timeout: 45_000 });
+  const boxes = await page.evaluate(() => {
+    const v = document.querySelector(".preview video") as HTMLVideoElement;
+    const c = document.querySelector(".preview canvas") as HTMLCanvasElement;
+    const r = (e: Element) => {
+      const b = e.getBoundingClientRect();
+      return { x: b.x, y: b.y, w: b.width, h: b.height };
+    };
+    return { video: r(v), canvas: r(c), intrinsic: v.videoWidth / v.videoHeight };
+  });
+  expect(boxes.canvas.x).toBeCloseTo(boxes.video.x, 0);
+  expect(boxes.canvas.y).toBeCloseTo(boxes.video.y, 0);
+  expect(boxes.canvas.w).toBeCloseTo(boxes.video.w, 0);
+  expect(boxes.canvas.h).toBeCloseTo(boxes.video.h, 0);
+  // The displayed box has the video's own shape, so no letterboxing shifts the picture.
+  expect(boxes.video.w / boxes.video.h).toBeCloseTo(boxes.intrinsic, 2);
+});

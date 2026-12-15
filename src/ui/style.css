@@ -38,8 +38,7 @@ button:disabled {
 }
 .preview {
   position: relative;
-  width: 100%;
-  aspect-ratio: 16 / 9;
+  margin-inline: auto;
   background: #000;
   border-radius: 12px;
   overflow: hidden;
@@ -47,7 +46,7 @@ button:disabled {
 .preview video {
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  display: block;
   transform: scaleX(-1);
 }
 .preview canvas {
