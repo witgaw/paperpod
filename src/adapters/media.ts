@@ -25,11 +25,14 @@ const describe = (e: unknown) =>
  * failure the camera and microphone are requested separately. A microphone failure is
  * reported, not thrown: the session continues vision only.
  */
-export async function openMedia(facing: "user" | "environment"): Promise<MediaStreams> {
+export async function openMedia(
+  facing: "user" | "environment",
+  size: { width: number; height: number } = { width: 1280, height: 720 },
+): Promise<MediaStreams> {
   const video: MediaTrackConstraints = {
     facingMode: facing,
-    width: { ideal: 1280 },
-    height: { ideal: 720 },
+    width: { ideal: size.width },
+    height: { ideal: size.height },
     frameRate: { ideal: 30 },
   };
   try {

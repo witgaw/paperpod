@@ -9,7 +9,7 @@
   "debug.starting": "Starting...",
   "debug.error": "Could not start",
   "debug.commit": "Build",
-  "debug.fps": "Frames per second",
+  "debug.fps": "Processed frames per second",
   "debug.hands": "Hands",
   "debug.clock": "Frame clock",
   "debug.delegate": "Hand model",
@@ -22,5 +22,8 @@
   "verdict.accepted": "accepted",
   "verdict.weak": "too quiet",
   "verdict.notSharp": "not sharp",
-  "verdict.refractory": "too soon after the last"
+  "verdict.refractory": "too soon after the last",
+  "debug.cameraFps": "Camera frames per second",
+  "debug.inference": "Model time per frame",
+  "debug.resolution": "Resolution"
 }

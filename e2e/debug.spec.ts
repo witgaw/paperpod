@@ -21,6 +21,10 @@ test("debug screen runs the camera, hand model and microphone pipeline", async (
     .poll(async () => Number(await stat("debug.fps").textContent()), { timeout: 20_000 })
     .toBeGreaterThan(0);
   await expect(stat("debug.commit")).not.toHaveText("");
+  await expect(stat("debug.inference")).toHaveText(/^\d+ ms$/);
+  await expect
+    .poll(async () => Number(await stat("debug.cameraFps").textContent()))
+    .toBeGreaterThan(0);
 
   // The fake microphone's beeps are sharp tones; the detector should report them.
   await expect(page.locator('[data-stat="onsets"] li').first()).toBeVisible({ timeout: 15_000 });
@@ -67,4 +71,14 @@ test("a denied microphone shows why and the camera keeps running", async ({ page
   await expect
     .poll(async () => Number(await page.locator('[data-stat="debug.fps"]').textContent()))
     .toBeGreaterThan(0);
+});
+
+test("the lower resolution option opens the camera at 640x480", async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.goto("/#debug");
+  await page.getByLabel("Resolution").selectOption("640x480");
+  await page.getByRole("button", { name: "Start camera and microphone" }).click();
+  await expect(page.locator('[data-stat="debug.camera"]')).toHaveText("640x480", {
+    timeout: 45_000,
+  });
 });

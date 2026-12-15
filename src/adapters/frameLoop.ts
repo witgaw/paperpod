@@ -3,6 +3,14 @@ import type { Landmarker } from "./handLandmarker";
 
 export type FrameClock = "captureTime" | "presentationTime";
 
+export interface FrameInfo {
+  clock: FrameClock;
+  /** Time spent in the landmarker for this frame, ms. */
+  inferenceMs: number;
+  /** Frames the video element has presented so far, including ones skipped while busy. */
+  presentedFrames: number;
+}
+
 export interface FrameLoop {
   stop(): void;
 }
@@ -16,7 +24,7 @@ export function startFrameLoop(
   video: HTMLVideoElement,
   landmarker: Landmarker,
   mirror: boolean,
-  onFrame: (frame: LandmarkFrame, clock: FrameClock) => void,
+  onFrame: (frame: LandmarkFrame, info: FrameInfo) => void,
 ): FrameLoop {
   if (!("requestVideoFrameCallback" in video)) {
     throw new Error("This browser does not support requestVideoFrameCallback");
@@ -31,7 +39,10 @@ export function startFrameLoop(
     // MediaPipe needs strictly increasing timestamps; a repeated frame is skipped.
     if (t > last) {
       last = t;
-      onFrame({ t, hands: landmarker.detect(video, t, mirror) }, clock);
+      const start = performance.now();
+      const hands = landmarker.detect(video, t, mirror);
+      const inferenceMs = performance.now() - start;
+      onFrame({ t, hands }, { clock, inferenceMs, presentedFrames: meta.presentedFrames });
     }
     handle = video.requestVideoFrameCallback(tick);
   };

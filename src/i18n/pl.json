@@ -9,7 +9,7 @@
   "debug.starting": "Uruchamianie...",
   "debug.error": "Nie udało się uruchomić",
   "debug.commit": "Wersja",
-  "debug.fps": "Klatki na sekundę",
+  "debug.fps": "Przetworzone klatki na sekundę",
   "debug.hands": "Dłonie",
   "debug.clock": "Zegar klatek",
   "debug.delegate": "Model dłoni",
@@ -22,5 +22,8 @@
   "verdict.accepted": "przyjęty",
   "verdict.weak": "za cichy",
   "verdict.notSharp": "nieostry",
-  "verdict.refractory": "za szybko po poprzednim"
+  "verdict.refractory": "za szybko po poprzednim",
+  "debug.cameraFps": "Klatki kamery na sekundę",
+  "debug.inference": "Czas modelu na klatkę",
+  "debug.resolution": "Rozdzielczość"
 }

@@ -86,3 +86,12 @@ button:disabled {
 .onsets li:not(.accepted) {
   color: var(--muted);
 }
+select {
+  font: inherit;
+  font-size: 1.1rem;
+  padding: 0.5em;
+  border-radius: 8px;
+}
+label {
+  font-size: 1.1rem;
+}

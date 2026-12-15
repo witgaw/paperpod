@@ -8,8 +8,22 @@ import type { TraceOnset } from "../core/trace";
 import type { LandmarkFrame } from "../core/types";
 import type { MessageKey } from "../i18n";
 
+const RESOLUTIONS = {
+  "1280x720": { width: 1280, height: 720 },
+  "640x480": { width: 640, height: 480 },
+} as const;
+type Resolution = keyof typeof RESOLUTIONS;
+
+/** Median of a small sample. */
+const median = (xs: number[]) => {
+  const s = [...xs].sort((a, b) => a - b);
+  return s.length === 0 ? 0 : (s[Math.floor(s.length / 2)] as number);
+};
+
 interface Stats {
   fps: number;
+  cameraFps: number;
+  inferenceMs: number;
   hands: number;
   clock: FrameClock | null;
   delegate: string;
@@ -29,6 +43,8 @@ interface Session {
 
 const EMPTY: Stats = {
   fps: 0,
+  cameraFps: 0,
+  inferenceMs: 0,
   hands: 0,
   clock: null,
   delegate: "",
@@ -48,7 +64,8 @@ export function Debug({ t }: { t: (key: MessageKey) => string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const session = useRef<Session | null>(null);
   const live = useRef<Stats>({ ...EMPTY });
-  const frameTimes = useRef<number[]>([]);
+  const frameTimes = useRef<{ t: number; presented: number; ms: number }[]>([]);
+  const [resolution, setResolution] = useState<Resolution>("1280x720");
   const [state, setState] = useState<"idle" | "starting" | "running" | "error">("idle");
   const [error, setError] = useState("");
   const [stats, setStats] = useState<Stats>(EMPTY);
@@ -83,7 +100,7 @@ export function Debug({ t }: { t: (key: MessageKey) => string }) {
     setState("starting");
     setError("");
     try {
-      const media = await openMedia("user");
+      const media = await openMedia("user", RESOLUTIONS[resolution]);
       const video = videoRef.current as HTMLVideoElement;
       video.srcObject = media.video;
       await video.play();
@@ -101,13 +118,18 @@ export function Debug({ t }: { t: (key: MessageKey) => string }) {
       s.micError = media.audioError;
       const landmarker = await createLandmarker();
       s.delegate = landmarker.delegate;
-      const loop = startFrameLoop(video, landmarker, true, (frame, clock) => {
+      frameTimes.current = [];
+      const loop = startFrameLoop(video, landmarker, true, (frame, info) => {
         const times = frameTimes.current;
-        times.push(frame.t);
-        while (times.length > 0 && frame.t - (times[0] as number) > 1000) times.shift();
+        times.push({ t: frame.t, presented: info.presentedFrames, ms: info.inferenceMs });
+        while (times.length > 1 && frame.t - (times[0] as { t: number }).t > 1000) times.shift();
+        const first = times[0] as { t: number; presented: number };
+        const span = (frame.t - first.t) / 1000;
         s.fps = times.length;
+        s.cameraFps = span > 0 ? Math.round((info.presentedFrames - first.presented) / span) : 0;
+        s.inferenceMs = median(times.map((x) => x.ms));
         s.hands = frame.hands.length;
-        s.clock = clock;
+        s.clock = info.clock;
         const floor = mic?.noiseFloor() ?? Number.NaN;
         s.noiseDb = Number.isFinite(floor) ? 10 * Math.log10(floor) : null;
         draw(frame);
@@ -135,6 +157,8 @@ export function Debug({ t }: { t: (key: MessageKey) => string }) {
   const rows: [MessageKey, string][] = [
     ["debug.commit", __APP_COMMIT__],
     ["debug.fps", String(stats.fps)],
+    ["debug.cameraFps", String(stats.cameraFps)],
+    ["debug.inference", `${stats.inferenceMs.toFixed(0)} ms`],
     ["debug.hands", String(stats.hands)],
     ["debug.clock", stats.clock ?? "-"],
     ["debug.delegate", stats.delegate || "-"],
@@ -160,9 +184,25 @@ export function Debug({ t }: { t: (key: MessageKey) => string }) {
             {t("debug.stop")}
           </button>
         ) : (
-          <button type="button" onClick={start} disabled={state === "starting"}>
-            {state === "starting" ? t("debug.starting") : t("debug.start")}
-          </button>
+          <>
+            <label>
+              {t("debug.resolution")}{" "}
+              <select
+                value={resolution}
+                onChange={(e) => setResolution(e.currentTarget.value as Resolution)}
+                disabled={state === "starting"}
+              >
+                {Object.keys(RESOLUTIONS).map((r) => (
+                  <option key={r} value={r}>
+                    {r}
+                  </option>
+                ))}
+              </select>
+            </label>{" "}
+            <button type="button" onClick={start} disabled={state === "starting"}>
+              {state === "starting" ? t("debug.starting") : t("debug.start")}
+            </button>
+          </>
         )}
         {state === "error" && (
           <p class="error" role="alert">
