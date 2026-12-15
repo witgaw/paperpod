@@ -48,8 +48,12 @@ export interface TraceRep {
 }
 
 export interface TraceSettings {
-  profile: "desk";
+  profile: "desk" | "laptop";
   mode: "random";
+  /** Laptop mode: each hand to its own side, or either hand to either side. */
+  targetSet?: "simple" | "cross";
+  /** Seed the session's targets and delays were drawn from. */
+  seed?: number;
   reps: number;
   delayMinMs: number;
   delayMaxMs: number;

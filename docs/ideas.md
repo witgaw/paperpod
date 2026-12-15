@@ -45,3 +45,11 @@ a basis.
 - Is the name free? Check app stores and GitHub before committing to it.
 - Scoring model: grades per hit, streaks, a per-song score.
 - Age range and difficulty levels.
+
+### Kick drum
+
+A foot stomp on the floor, or a kick on a cardboard box, is a low, dull thump: most of its
+energy sits well below a pot's ring. With pots told apart by spectrum, the kick is one more
+class in the same calibration ("stomp five times"). A phone lying on the floor also picks up
+the stomp through the floor, which makes it louder relative to the pots. Detecting the foot
+by camera would need a pose model (ankles), not the hand model, so sound is the simpler path.
