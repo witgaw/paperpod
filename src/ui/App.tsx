@@ -1,6 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 import { pickLanguage, translator } from "../i18n";
 import { Debug } from "./Debug";
+import { Desk } from "./Desk";
 import { Laptop } from "./Laptop";
 
 const route = () => window.location.hash.replace(/^#/, "");
@@ -29,6 +30,15 @@ export function App() {
       </main>
     );
   }
+  if (page === "desk") {
+    return (
+      <main>
+        {back}
+        <h1>{t("desk.title")}</h1>
+        <Desk t={t} lang={lang} />
+      </main>
+    );
+  }
   if (page === "laptop") {
     return (
       <main>
@@ -44,6 +54,7 @@ export function App() {
       <p>{t("app.tagline")}</p>
       <nav class="menu">
         <a href="#laptop">{t("nav.laptop")}</a>
+        <a href="#desk">{t("nav.desk")}</a>
         <a href="#debug">{t("nav.debug")}</a>
       </nav>
     </main>

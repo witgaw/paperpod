@@ -249,3 +249,65 @@ button.secondary {
 .results table[data-stat="reps"] tbody tr:not(.hit) td:last-child {
   color: var(--bad);
 }
+/* Desk: one band per target, left to right as on the desk; the called band lights up. */
+.drill .bands {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+.drill .band {
+  flex: 1;
+  border-right: 2px solid #1a1a1a;
+}
+.drill .band:last-child {
+  border-right: 0;
+}
+.drill .band-cue {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--accent);
+  visibility: hidden;
+}
+.drill .band-cue.visible {
+  visibility: visible;
+}
+.calibration .preview.calibrate canvas {
+  cursor: crosshair;
+}
+.calibration .instruction {
+  font-size: 1.5rem;
+  margin-block: 12px;
+}
+.calibration .issues {
+  color: var(--bad);
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+.rotate-hint {
+  display: none;
+}
+@media (orientation: portrait) and (max-width: 900px) {
+  .rotate-hint {
+    display: block;
+    position: relative;
+    z-index: 20;
+    padding: 12px 16px;
+    margin: 0 0 12px;
+    background: var(--accent);
+    color: #111;
+    font-weight: 600;
+    border-radius: 12px;
+  }
+  .drill .rotate-hint {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    top: 40%;
+    text-align: center;
+  }
+}
