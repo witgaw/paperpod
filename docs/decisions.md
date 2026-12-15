@@ -114,3 +114,15 @@ in `docs/brief.md` is changed or a gap in it is filled. Newest last.
   re-arms when both hands are back and still.
 - **Consequences:** Occlusion and detector dropouts do not punish the player; fast false starts
   are still caught. A rep is judged on the hands that armed it.
+
+## 12. MediaPipe WASM comes from the npm package; only the model is committed
+
+- **Context:** The brief says to self-host the MediaPipe model and WASM files in the repo. The
+  WASM runtime is about 15 MB and ships inside `@mediapipe/tasks-vision`, whose JS API must
+  match it exactly. The model is not on npm.
+- **Decision:** A Vite plugin copies the WASM runtime from `node_modules` into the build at
+  `mediapipe/wasm/` and serves it in dev. The model is committed under `public/models/` with
+  its SHA-256 in `THIRD_PARTY_NOTICES.md`. The package is pinned to an exact version.
+- **Consequences:** Same runtime behaviour (everything from the app's origin, no CDN), no
+  15 MB binary in git history per upgrade, and API and runtime cannot drift apart. Upgrading
+  MediaPipe is a `package.json` change plus checking the model still loads.
