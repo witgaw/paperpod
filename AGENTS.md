@@ -38,6 +38,9 @@ only; Markdown is written by hand.
   any test that makes a request to a host other than the app origin. Fake media timing is not
   reliable, so timing correctness is tested in Vitest against traces, never here.
 - `fixtures/`: session traces returned from device tests, each with a one-line description.
+  The format is `src/core/trace.ts` (versioned; `parseTrace` validates it). `replayDesk` in
+  `src/core/replay.ts` runs a trace back through the core, so a defect report becomes a unit
+  test: load the trace, replay it, assert the record the player expected.
 - `docs/`: brief, decision log, device test protocol and results.
 
 ## Rules
