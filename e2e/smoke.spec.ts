@@ -88,3 +88,43 @@ test("the manifest makes the app installable", async ({ page }) => {
   });
   expect(touchIcon).toBe(200);
 });
+
+test.describe("on an iPhone", () => {
+  test.use({
+    userAgent:
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1",
+  });
+
+  test("a one-time hint explains Add to Home Screen", async ({ page }) => {
+    await page.goto("/");
+    const hint = page.locator('[data-stat="install-hint"]');
+    await expect(hint).toContainText("Add to Home Screen");
+    await hint.getByRole("button", { name: "Got it" }).click();
+    await expect(hint).toBeHidden();
+    await page.reload();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("paperpod");
+    await expect(hint).toBeHidden();
+  });
+});
+
+test("where the browser offers installing, a button shows its dialog", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator('[data-stat="install-hint"]')).toBeHidden();
+  const install = page.getByRole("button", { name: "Install app" });
+  await expect(install).toBeHidden();
+  await page.evaluate(() => {
+    const e = new Event("beforeinstallprompt", { cancelable: true }) as Event & {
+      prompt(): Promise<void>;
+    };
+    e.prompt = async () => {
+      (window as unknown as { prompted: boolean }).prompted = true;
+    };
+    window.dispatchEvent(e);
+  });
+  await install.click();
+  expect(await page.evaluate(() => (window as unknown as { prompted: boolean }).prompted)).toBe(
+    true,
+  );
+  // The dialog can be shown once per event.
+  await expect(install).toBeHidden();
+});

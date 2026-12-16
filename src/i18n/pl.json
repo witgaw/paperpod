@@ -108,5 +108,8 @@
   "tapCheck.cancel": "Anuluj",
   "tapCheck.clear": "Zapomnij test",
   "tapCheck.preview": "Przy tych uderzeniach dźwięki cichsze niż {n} razy szum tła będą pomijane.",
-  "desk.onPads": "Dłonie na podkładkach"
+  "desk.onPads": "Dłonie na podkładkach",
+  "install.button": "Zainstaluj aplikację",
+  "install.iosHint": "Aby zainstalować paperpod, stuknij Udostępnij, a potem Do ekranu początkowego. Aplikacja otworzy się wtedy na pełnym ekranie i zadziała bez internetu.",
+  "install.dismiss": "Rozumiem"
 }

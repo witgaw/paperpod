@@ -330,3 +330,16 @@ button.secondary {
   background: var(--accent);
   border-radius: 2px;
 }
+.mascot {
+  width: 96px;
+  height: 96px;
+  border-radius: 22px;
+  display: block;
+}
+.install-hint {
+  margin-top: 24px;
+  max-width: 640px;
+}
+.install {
+  margin-top: 24px;
+}

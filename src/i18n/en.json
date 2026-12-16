@@ -108,5 +108,8 @@
   "tapCheck.cancel": "Cancel",
   "tapCheck.clear": "Forget the check",
   "tapCheck.preview": "With these hits, sounds quieter than {n} times the background noise will be ignored.",
-  "desk.onPads": "Hands on pads"
+  "desk.onPads": "Hands on pads",
+  "install.button": "Install app",
+  "install.iosHint": "To install paperpod, tap Share, then Add to Home Screen. It then opens full screen and works offline.",
+  "install.dismiss": "Got it"
 }

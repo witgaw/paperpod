@@ -2,6 +2,7 @@ import { useEffect, useState } from "preact/hooks";
 import { pickLanguage, translator } from "../i18n";
 import { Debug } from "./Debug";
 import { Desk } from "./Desk";
+import { Install } from "./Install";
 import { Laptop } from "./Laptop";
 
 const route = () => window.location.hash.replace(/^#/, "");
@@ -50,6 +51,7 @@ export function App() {
   }
   return (
     <main>
+      <img class="mascot" src={`${import.meta.env.BASE_URL}icons/icon-192.png`} alt="" />
       <h1>{t("app.name")}</h1>
       <p>{t("app.tagline")}</p>
       <nav class="menu">
@@ -57,6 +59,7 @@ export function App() {
         <a href="#desk">{t("nav.desk")}</a>
         <a href="#debug">{t("nav.debug")}</a>
       </nav>
+      <Install t={t} />
     </main>
   );
 }
