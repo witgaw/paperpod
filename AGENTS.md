@@ -35,8 +35,8 @@ only; Markdown is written by hand.
   if the key sets differ or a string contains an en or em dash.
 - `src/adapters/testHooks.ts`: browser tests replace the hand model and inject microphone
   onsets through `window.__paperpodTest` (set with `addInitScript`), because Chromium's fake
-  camera shows no hands. `e2e/laptop.spec.ts` plays a whole session this way. Unset in normal
-  use.
+  camera shows no hands. `e2e/laptop.spec.ts` plays a whole session this way. Scripted onsets
+  replace the real microphone, because the fake one beeps every 500 ms. Unset in normal use.
 - `e2e/`: Playwright smoke tests in Chromium with a fake camera and microphone. Import `test`
   from `e2e/fixtures.ts`, never from `@playwright/test` directly: its automatic fixture fails
   any test that makes a request to a host other than the app origin. Fake media timing is not

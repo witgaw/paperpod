@@ -162,12 +162,14 @@ export function useDrill(hooks: DrillHooks) {
         const session = running.current?.session;
         if (session) apply(session.onset(o));
       };
-      mic = media.audio ? await startMicrophone(media.audio, onOnset, audio) : null;
+      // Scripted test onsets replace the microphone, whose fake device beeps on its own.
+      const scripted = testHooks()?.onsets !== undefined;
+      mic = media.audio && !scripted ? await startMicrophone(media.audio, onOnset, audio) : null;
       if (!mic) void audio.close().catch(() => {});
       if (cancelled()) return abandon();
-      setMicOn(mic !== null || testHooks()?.onsets !== undefined);
-      testHooks()?.onsets?.((t) =>
-        onOnset({ t, energyRatio: 100, flux: 2, floor: 1e-6, verdict: "accepted" }),
+      setMicOn(mic !== null || scripted);
+      testHooks()?.onsets?.((t, energyRatio = 100) =>
+        onOnset({ t, energyRatio, flux: 2, floor: 1e-6, verdict: "accepted" }),
       );
       const landmarker = await createLandmarker();
       if (cancelled()) {
