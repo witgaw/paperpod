@@ -107,5 +107,6 @@
   "tapCheck.save": "Use these hits",
   "tapCheck.cancel": "Cancel",
   "tapCheck.clear": "Forget the check",
-  "tapCheck.preview": "With these hits, sounds quieter than {n} times the background noise will be ignored."
+  "tapCheck.preview": "With these hits, sounds quieter than {n} times the background noise will be ignored.",
+  "desk.onPads": "Hands on pads"
 }

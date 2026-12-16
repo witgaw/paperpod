@@ -107,5 +107,6 @@
   "tapCheck.save": "Użyj tych uderzeń",
   "tapCheck.cancel": "Anuluj",
   "tapCheck.clear": "Zapomnij test",
-  "tapCheck.preview": "Przy tych uderzeniach dźwięki cichsze niż {n} razy szum tła będą pomijane."
+  "tapCheck.preview": "Przy tych uderzeniach dźwięki cichsze niż {n} razy szum tła będą pomijane.",
+  "desk.onPads": "Dłonie na podkładkach"
 }

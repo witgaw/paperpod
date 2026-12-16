@@ -103,7 +103,31 @@ test("the layout is kept: reopening Desk goes straight to setup", async ({ page 
   await page.reload();
   await expect(page.getByRole("button", { name: "Start" })).toBeVisible();
   await page.getByRole("button", { name: "Set up targets again" }).click();
-  await expect(page.getByRole("button", { name: "Open camera" })).toBeVisible();
+  await page.getByRole("button", { name: "Open camera" }).click();
+  // The scripted hands rest on the saved pads, and the preview says so.
+  await expect(page.locator('[data-stat="on-pads"]')).toHaveText("Hands on pads: 2 / 2", {
+    timeout: 30_000,
+  });
+  // A palm is drawn (contact points in the target yellow) at the centre of each pad.
+  const palmPixels = await page.evaluate(() => {
+    const canvas = document.querySelector("canvas") as HTMLCanvasElement;
+    const ctx = canvas.getContext("2d") as CanvasRenderingContext2D;
+    type Z = { kind: string; x: number; y: number; w: number; h: number };
+    const zones = JSON.parse(localStorage.getItem("paperpod.desk.layout") as string).zones as Z[];
+    return zones
+      .filter((z) => z.kind === "pad")
+      .map((z) => {
+        const x = Math.round((z.x + z.w / 2) * canvas.width);
+        const y = Math.round((z.y + z.h / 2) * canvas.height);
+        return Array.from(ctx.getImageData(x, y, 1, 1).data.slice(0, 3));
+      });
+  });
+  expect(palmPixels).toEqual([
+    [0xff, 0xd2, 0x3f],
+    [0xff, 0xd2, 0x3f],
+  ]);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.locator('[data-stat="on-pads"]')).toHaveText("Hands on pads: 1 / 1");
 });
 
 test("overlapping zones block saving until fixed", async ({ page }) => {

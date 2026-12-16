@@ -3,10 +3,10 @@ import { type FrameClock, type FrameLoop, startFrameLoop } from "../adapters/fra
 import { createLandmarker, type Landmarker } from "../adapters/handLandmarker";
 import { type MediaStreams, openMedia, stopMedia } from "../adapters/media";
 import { type Microphone, startMicrophone, unlockAudio } from "../adapters/microphone";
-import { contactPoints } from "../core/geometry";
 import type { TraceOnset } from "../core/trace";
 import type { LandmarkFrame } from "../core/types";
 import type { MessageKey } from "../i18n";
+import { drawHands } from "./drawHands";
 
 const RESOLUTIONS = {
   "1280x720": { width: 1280, height: 720 },
@@ -85,16 +85,7 @@ export function Debug({ t }: { t: (key: MessageKey) => string }) {
     if (!canvas || !ctx) return;
     const { width: w, height: h } = canvas;
     ctx.clearRect(0, 0, w, h);
-    for (const hand of frame.hands) {
-      ctx.fillStyle = "#7fd1ff";
-      for (const p of hand.landmarks) ctx.fillRect(p.x * w - 2, p.y * h - 2, 4, 4);
-      ctx.fillStyle = "#ffd23f";
-      for (const p of contactPoints(hand.landmarks)) {
-        ctx.beginPath();
-        ctx.arc(p.x * w, p.y * h, 7, 0, 2 * Math.PI);
-        ctx.fill();
-      }
-    }
+    drawHands(ctx, frame.hands, w, h);
   }
 
   async function start() {

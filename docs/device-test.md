@@ -50,7 +50,9 @@ Desktop Chrome or Safari on a laptop, or a tablet standing upright.
 2. Lay out four targets on an arc about 30-40 cm in front of the phone's front camera, spread
    about 20 cm either side of it, and two home pads about 45-55 cm from the phone, shoulder
    width apart.
-3. Calibrate: tap the four targets in order on the preview, then the two pads.
+3. Calibrate: tap the four targets in order on the preview, then the two pads. Rest both
+   hands on the pads: each pad should light up and "Hands on pads" read 2 / 2. If not, move
+   the pad zones (Undo, then tap again) to where your palms actually are.
 4. Note any calibration warning (target not visible, zone too small, pad and target zones
    overlapping).
 5. Tap check: tap **Check taps** and hit each target once, as hard as in the drill, then
