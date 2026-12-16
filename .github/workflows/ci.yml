@@ -59,8 +59,13 @@ jobs:
         env:
           BASE_PATH: /paperpod/
       - uses: actions/configure-pages@v6
+      # One artifact name per attempt: a re-run job uploads again within the same run, and
+      # deploy-pages fails if it finds two artifacts with the same name.
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
+          name: github-pages-${{ github.run_attempt }}
       - id: deployment
         uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
