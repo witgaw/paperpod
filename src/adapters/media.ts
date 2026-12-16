@@ -53,6 +53,11 @@ export async function openMedia(
   }
 }
 
+/** The raw microphone on its own, for the tap check. Throws if it is denied or missing. */
+export function openMicrophone(): Promise<MediaStream> {
+  return navigator.mediaDevices.getUserMedia({ audio: RAW_AUDIO });
+}
+
 export function stopMedia(streams: MediaStreams): void {
   for (const t of streams.video.getTracks()) t.stop();
   for (const t of streams.audio?.getTracks() ?? []) t.stop();

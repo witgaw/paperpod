@@ -225,6 +225,11 @@ describe("parseTrace rejects malformed files", () => {
       },
       /zones\[0\]\.kind/,
     ],
+    [
+      "a tap check threshold that is not a number",
+      (t: Trace) => Object.assign(t.settings, { minEnergyRatio: "60" }),
+      /settings\.minEnergyRatio/,
+    ],
   ])("%s", (_label, mutate, message) => {
     expect(broken(mutate as (t: Trace) => void)).toThrow(message);
   });

@@ -16,6 +16,8 @@ export interface DeskSessionConfig {
   seed: number;
   /** Frame width / height. */
   aspect: number;
+  /** Onsets quieter than this energy ratio are ignored (from the tap check). */
+  minEnergyRatio?: number;
 }
 
 /** A session of Desk reps over the calibrated target zones, Random mode with visual cues. */

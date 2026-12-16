@@ -6,6 +6,7 @@ import { TRACE_VERSION } from "../core/trace";
 import type { Lang, MessageKey } from "../i18n";
 import { DrillScreen, NumberField, useDrill } from "./Drill";
 import { Results } from "./Results";
+import { TapCheck } from "./TapCheck";
 
 interface Settings {
   reps: number;
@@ -15,6 +16,8 @@ interface Settings {
   timeoutS: number;
   visualOffsetMs: number;
   visionOffsetMs: number;
+  /** Energy ratio threshold from the tap check; 0 when no check was done. */
+  tapThreshold: number;
 }
 
 const DEFAULTS: Settings = {
@@ -25,6 +28,7 @@ const DEFAULTS: Settings = {
   timeoutS: 3,
   visualOffsetMs: 0,
   visionOffsetMs: 0,
+  tapThreshold: 0,
 };
 const SETTINGS_KEY = "paperpod.laptop.settings";
 const PAUSE_MS = 1200;
@@ -35,6 +39,7 @@ type NumericKey = Exclude<keyof Settings, "targetSet">;
 export function Laptop({ t, lang }: { t: (key: MessageKey) => string; lang: Lang }) {
   const [settings, setSettings] = useState<Settings>(() => loadSettings(SETTINGS_KEY, DEFAULTS));
   const cueRef = useRef<HTMLDivElement>(null);
+  const [checking, setChecking] = useState(false);
 
   const drill = useDrill({
     showCue(targetId) {
@@ -50,6 +55,7 @@ export function Laptop({ t, lang }: { t: (key: MessageKey) => string; lang: Lang
       delete document.body.dataset.cue;
     },
     createSession({ video, clock, mic, seed }) {
+      const minEnergyRatio = settings.tapThreshold > 0 ? settings.tapThreshold : undefined;
       return new LaptopSession(
         {
           reps: settings.reps,
@@ -62,6 +68,7 @@ export function Laptop({ t, lang }: { t: (key: MessageKey) => string; lang: Lang
           pauseMs: PAUSE_MS,
           seed,
           aspect: video.videoWidth / video.videoHeight,
+          minEnergyRatio,
         },
         {
           version: TRACE_VERSION,
@@ -80,6 +87,7 @@ export function Laptop({ t, lang }: { t: (key: MessageKey) => string; lang: Lang
             cueType: "visual",
             visionOffsetMs: settings.visionOffsetMs,
             visualOffsetMs: settings.visualOffsetMs,
+            minEnergyRatio,
           },
           camera: { width: video.videoWidth, height: video.videoHeight, facing: "user", clock },
           audio: mic ? { sampleRate: mic.sampleRate } : null,
@@ -141,6 +149,16 @@ export function Laptop({ t, lang }: { t: (key: MessageKey) => string; lang: Lang
             ))}
           </fieldset>
           {field("reps", "laptop.reps", 1, 1, 100)}
+          <TapCheck
+            t={t}
+            onListening={setChecking}
+            threshold={settings.tapThreshold}
+            onChange={(v) => {
+              const next = { ...settings, tapThreshold: v };
+              setSettings(next);
+              saveSettings(SETTINGS_KEY, next);
+            }}
+          />
           <details>
             <summary>{t("laptop.advanced")}</summary>
             {field("delayMinS", "laptop.delayMin", 0.1, 0.5, 10)}
@@ -149,7 +167,7 @@ export function Laptop({ t, lang }: { t: (key: MessageKey) => string; lang: Lang
             {field("visualOffsetMs", "laptop.visualOffset", 1, -200, 200)}
             {field("visionOffsetMs", "laptop.visionOffset", 1, -200, 200)}
           </details>
-          <button type="submit" disabled={drill.phase === "starting"}>
+          <button type="submit" disabled={drill.phase === "starting" || checking}>
             {drill.phase === "starting" ? t("laptop.starting") : t("laptop.start")}
           </button>
           {drill.error && (

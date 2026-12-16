@@ -286,8 +286,9 @@ nothing to stick down and nothing to calibrate.
     Timing model). A fixed 150 ms blank is not enough; spoken number clips last 300-500 ms.
     The vision gate rejects any remaining cue-sound onsets anyway, because the hand is still
     at rest.
-  - Sensitivity calibration during setup: "tap each target once". Store the measured tap level
-    and noise floor with the layout.
+  - Sensitivity calibration during setup: "tap each target once". Onsets quieter than a
+    fraction of the quietest check hit are ignored; the threshold is stored per profile and
+    cleared when the Desk layout changes (decision 17).
 - **Targets that make noise:** recommend sticking the coloured target on a slightly loose
   sheet of **tin foil or crinkly paper** for a loud, sharp, high-frequency sound. Keep the
   coloured paper on top; bare foil glares and confuses the camera. Plain sticky notes on a hard

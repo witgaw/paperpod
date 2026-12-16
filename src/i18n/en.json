@@ -98,5 +98,14 @@
   "target.t3": "Target 3",
   "target.t4": "Target 4",
   "target.pad1": "Pad 1",
-  "target.pad2": "Pad 2"
+  "target.pad2": "Pad 2",
+  "tapCheck.title": "Tap check",
+  "tapCheck.none": "Not done: every sharp sound counts as a hit.",
+  "tapCheck.set": "Done: sounds quieter than {n} times the background noise are ignored.",
+  "tapCheck.start": "Check taps",
+  "tapCheck.howto": "Listening. Hit each spot once, as hard as you will in the drill. Sounds much quieter than these hits, like a scratch or a click, will be ignored.",
+  "tapCheck.save": "Use these hits",
+  "tapCheck.cancel": "Cancel",
+  "tapCheck.clear": "Forget the check",
+  "tapCheck.preview": "With these hits, sounds quieter than {n} times the background noise will be ignored."
 }

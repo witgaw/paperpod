@@ -61,6 +61,8 @@ export interface TraceSettings {
   cueType: CueType;
   visionOffsetMs: number;
   visualOffsetMs: number;
+  /** Energy ratio threshold from the tap check; absent if no check was done. */
+  minEnergyRatio?: number;
 }
 
 export interface TraceCamera {
@@ -217,7 +219,8 @@ export function parseTrace(json: string): Trace {
     num(ro.delayMs, `$.reps[${i}].delayMs`);
     num(ro.startT, `$.reps[${i}].startT`);
   });
-  obj(t.settings, "$.settings");
+  const so = obj(t.settings, "$.settings");
+  if (so.minEnergyRatio !== undefined) num(so.minEnergyRatio, "$.settings.minEnergyRatio");
   obj(t.camera, "$.camera");
   return raw as Trace;
 }

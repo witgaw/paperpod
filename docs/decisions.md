@@ -186,3 +186,22 @@ in `docs/brief.md` is changed or a gap in it is filled. Newest last.
   stalls (`src/core/settle.ts`). Both Desk and Laptop reps use it.
 - **Consequences:** Results appear one frame latency later, which the player does not notice.
   A stalled camera delays a decision by at most a second.
+
+## 17. Tap check: a loudness threshold from the player's own hits
+
+- **Context:** The onset detector accepts any sharp sound 20 times above the background noise.
+  Close to the microphone that includes quiet sounds that are not hits, such as scratching
+  your head. The vision gate rejects most of them, but in Laptop mode a sound counts once a
+  hand is out at a side, so a scratch while reaching could be timed as the hit.
+- **Decision:** Setup offers a tap check: the player hits each spot once, as hard as in the
+  drill. Sessions then ignore onsets quieter than 0.3 of the quietest check hit's energy ratio,
+  and never lower the detector's own threshold (`src/core/sensitivity.ts`). The threshold is
+  stored per profile with the settings; saving a new Desk layout clears it, because hit
+  loudness depends on where the targets and the phone are. It is applied in the session, not
+  the worklet, so every candidate is still recorded, and the trace stores it
+  (`settings.minEnergyRatio`) so a replay applies the same filter. The brief asked for the
+  noise floor to be stored as well; the energy ratio is already relative to the adaptive floor,
+  so the floor at check time is not needed.
+- **Consequences:** The check is optional; without it every accepted onset counts, as before.
+  A hit much softer than in the check (under 0.3 of it) is missed and the rep is judged on
+  vision alone, without a time.

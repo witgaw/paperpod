@@ -1,4 +1,5 @@
 import { DEFAULT_DESK_TIMING, type DeskEvent, DeskRep, type RepRecord } from "./deskRep";
+import { countsAsHit } from "./sensitivity";
 import { type Trace, traceFrames } from "./trace";
 
 /**
@@ -11,7 +12,7 @@ export function replayDesk(
   overrides: Partial<typeof DEFAULT_DESK_TIMING> = {},
 ): (RepRecord | null)[] {
   const frames = traceFrames(trace);
-  const onsets = trace.onsets.filter((o) => o.verdict === "accepted");
+  const onsets = trace.onsets.filter((o) => countsAsHit(o, trace.settings.minEnergyRatio));
   const { width, height } = trace.camera;
   const results: (RepRecord | null)[] = [];
 

@@ -7,6 +7,7 @@ import type { Lang, MessageKey } from "../i18n";
 import { DeskCalibration, type DeskLayout } from "./DeskCalibration";
 import { DrillScreen, NumberField, useDrill } from "./Drill";
 import { Results } from "./Results";
+import { TapCheck } from "./TapCheck";
 
 interface Settings {
   reps: number;
@@ -15,6 +16,8 @@ interface Settings {
   timeoutS: number;
   visualOffsetMs: number;
   visionOffsetMs: number;
+  /** Energy ratio threshold from the tap check; 0 when no check was done. */
+  tapThreshold: number;
 }
 
 const DEFAULTS: Settings = {
@@ -24,6 +27,7 @@ const DEFAULTS: Settings = {
   timeoutS: 3,
   visualOffsetMs: 0,
   visionOffsetMs: 0,
+  tapThreshold: 0,
 };
 const SETTINGS_KEY = "paperpod.desk.settings";
 const LAYOUT_KEY = "paperpod.desk.layout";
@@ -52,6 +56,7 @@ export function Desk({ t, lang }: { t: (key: MessageKey) => string; lang: Lang }
   const [layout, setLayout] = useState<DeskLayout | null>(loadLayout);
   const [calibrating, setCalibrating] = useState(layout === null);
   const cueRef = useRef<HTMLDivElement>(null);
+  const [checking, setChecking] = useState(false);
   const bands = layout ? bandOrder(layout.zones) : [];
 
   const drill = useDrill({
@@ -70,6 +75,7 @@ export function Desk({ t, lang }: { t: (key: MessageKey) => string; lang: Lang }
       delete document.body.dataset.cue;
     },
     createSession({ video, clock, mic, seed }) {
+      const minEnergyRatio = settings.tapThreshold > 0 ? settings.tapThreshold : undefined;
       const zones = layout?.zones ?? [];
       return new DeskSession(
         {
@@ -83,6 +89,7 @@ export function Desk({ t, lang }: { t: (key: MessageKey) => string; lang: Lang }
           pauseMs: PAUSE_MS,
           seed,
           aspect: video.videoWidth / video.videoHeight,
+          minEnergyRatio,
         },
         {
           version: TRACE_VERSION,
@@ -100,6 +107,7 @@ export function Desk({ t, lang }: { t: (key: MessageKey) => string; lang: Lang }
             cueType: "visual",
             visionOffsetMs: settings.visionOffsetMs,
             visualOffsetMs: settings.visualOffsetMs,
+            minEnergyRatio,
           },
           camera: { width: video.videoWidth, height: video.videoHeight, facing: "user", clock },
           audio: mic ? { sampleRate: mic.sampleRate } : null,
@@ -150,6 +158,10 @@ export function Desk({ t, lang }: { t: (key: MessageKey) => string; lang: Lang }
           onSave={(l) => {
             saveSettings(LAYOUT_KEY, l);
             setLayout(l);
+            // Hit loudness depends on where the targets and the phone are: check again.
+            const next = { ...settings, tapThreshold: 0 };
+            setSettings(next);
+            saveSettings(SETTINGS_KEY, next);
             setCalibrating(false);
           }}
         />
@@ -169,6 +181,16 @@ export function Desk({ t, lang }: { t: (key: MessageKey) => string; lang: Lang }
         >
           <p>{t("desk.howto")}</p>
           {field("reps", "laptop.reps", 1, 1, 100)}
+          <TapCheck
+            t={t}
+            onListening={setChecking}
+            threshold={settings.tapThreshold}
+            onChange={(v) => {
+              const next = { ...settings, tapThreshold: v };
+              setSettings(next);
+              saveSettings(SETTINGS_KEY, next);
+            }}
+          />
           <details>
             <summary>{t("laptop.advanced")}</summary>
             {field("delayMinS", "laptop.delayMin", 0.1, 0.5, 10)}
@@ -177,7 +199,7 @@ export function Desk({ t, lang }: { t: (key: MessageKey) => string; lang: Lang }
             {field("visualOffsetMs", "laptop.visualOffset", 1, -200, 200)}
             {field("visionOffsetMs", "laptop.visionOffset", 1, -200, 200)}
           </details>
-          <button type="submit" disabled={drill.phase === "starting"}>
+          <button type="submit" disabled={drill.phase === "starting" || checking}>
             {drill.phase === "starting" ? t("laptop.starting") : t("laptop.start")}
           </button>
           <button type="button" class="secondary" onClick={() => setCalibrating(true)}>

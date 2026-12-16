@@ -311,3 +311,22 @@ button.secondary {
     text-align: center;
   }
 }
+.tap-check p {
+  margin: 0;
+}
+.tap-hits {
+  margin: 0;
+  padding-left: 24px;
+}
+.tap-hit {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+}
+.tap-bar {
+  display: inline-block;
+  height: 10px;
+  background: var(--accent);
+  border-radius: 2px;
+}

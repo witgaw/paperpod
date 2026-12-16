@@ -1,4 +1,5 @@
 import type { DeskEvent, RepRecord } from "./deskRep";
+import { countsAsHit } from "./sensitivity";
 import {
   MAX_ATTEMPTS_PER_REP,
   type PlannedRep,
@@ -32,6 +33,8 @@ export interface RunnerConfig {
   /** Pause between a rep's result and the next rep, so the feedback can be read. */
   pauseMs: number;
   seed: number;
+  /** Onsets quieter than this energy ratio are ignored (from the tap check; see `sensitivity.ts`). */
+  minEnergyRatio?: number;
 }
 
 export type SessionEffect =
@@ -102,7 +105,7 @@ export class SessionRunner {
   onset(onset: TraceOnset): SessionEffect[] {
     if (this.finished) return [];
     this.recorder.onset(onset);
-    if (onset.verdict !== "accepted") return [];
+    if (!countsAsHit(onset, this.config.minEnergyRatio)) return [];
     return this.handle(this.rep?.step({ type: "onset", t: onset.t }) ?? []);
   }
 

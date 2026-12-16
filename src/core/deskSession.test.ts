@@ -114,6 +114,18 @@ describe("DeskSession", () => {
     );
   });
 
+  it("a trace with a tap check threshold replays with it", () => {
+    const strict = { ...header, settings: { ...header.settings, minEnergyRatio: 301 } };
+    const s = new DeskSession({ ...config, minEnergyRatio: 301 }, strict);
+    play(s, 30000);
+    // The taps are below the threshold: vision alone times the touches.
+    expect(s.results.every((r) => r.source === "vision")).toBe(true);
+    const trace = JSON.parse(JSON.stringify(s.trace()));
+    expect(replayDesk(trace).map((r) => r?.source)).toEqual(s.results.map((r) => r.source));
+    trace.settings.minEnergyRatio = undefined;
+    expect(replayDesk(trace).every((r) => r?.source === "audio")).toBe(true);
+  });
+
   it("never calls a pad as a target", () => {
     const s = new DeskSession({ ...config, reps: 10 }, header);
     const cues = play(s, 120000).flatMap((e) => (e.type === "showCue" ? [e.targetId] : []));

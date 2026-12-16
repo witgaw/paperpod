@@ -127,6 +127,24 @@ describe("LaptopSession", () => {
     expect(trace.onsets).toHaveLength(2);
   });
 
+  it("ignores hits quieter than the tap check's threshold but still records them", () => {
+    const s = new LaptopSession(config({ minEnergyRatio: 201 }), header);
+    play(s, { untilMs: 20000 });
+    // The hands still went to the called sides, so the reps are hits without a time.
+    for (const r of s.results) {
+      expect(r.outcome).toBe("hit");
+      expect(r.rawMs).toBeNull();
+      expect(r.source).toBe("vision");
+    }
+    expect(s.trace().onsets).toHaveLength(2);
+  });
+
+  it("takes hits at the tap check's threshold", () => {
+    const s = new LaptopSession(config({ minEnergyRatio: 200 }), header);
+    play(s, { untilMs: 20000 });
+    expect(s.results.map((r) => r.rawMs)).toEqual([380, 380]);
+  });
+
   it("pauses between a result and the next rep", () => {
     const s = new LaptopSession(config({ pauseMs: 800 }), header);
     const fx = play(s, { untilMs: 20000 });

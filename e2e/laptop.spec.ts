@@ -19,6 +19,7 @@ test.beforeEach(async ({ page }) => {
     (window as unknown as { __paperpodTest: unknown }).__paperpodTest = {
       onsets: (e: (t: number) => void) => {
         emit = e;
+        (window as unknown as { __emit: typeof e }).__emit = e;
       },
       landmarker: {
         delegate: "CPU",
@@ -95,6 +96,62 @@ test("a short Laptop session runs to results and exports its trace", async ({ pa
     true,
   );
   expect(trace.frames.length).toBeGreaterThan(30);
+});
+
+test("the tap check's threshold is saved and ignores quieter hits in the session", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await page.goto("/#laptop");
+  const status = page.locator('[data-stat="tap-threshold"]');
+  await expect(status).toContainText("Not done");
+  await page.getByRole("button", { name: "Check taps" }).click();
+  await expect(page.getByRole("button", { name: "Start" })).toBeDisabled();
+  const save = page.getByRole("button", { name: "Use these hits" });
+  await expect(save).toBeDisabled();
+  const hit = (energyRatio: number) =>
+    page.evaluate(
+      (e) =>
+        (window as unknown as { __emit: (t: number, e: number) => void }).__emit(
+          performance.now(),
+          e,
+        ),
+      energyRatio,
+    );
+  await hit(600);
+  await expect(page.locator('[data-stat="tap-hits"] li')).toHaveCount(1);
+  await expect(save).toBeDisabled();
+  await hit(400);
+  await save.click();
+  // 0.3 of the quieter check hit.
+  await expect(status).toContainText("120 times");
+  await page.reload();
+  await expect(status).toContainText("120 times");
+
+  // The scripted session hits at energy ratio 100: below the threshold, so no times.
+  await page.getByLabel("Reps").fill("2");
+  await page.getByText("Advanced").click();
+  await page.getByLabel("Shortest delay (s)").fill("0.5");
+  await page.getByLabel("Longest delay (s)").fill("0.7");
+  await page.getByRole("button", { name: "Start" }).click();
+  await expect(page.getByRole("heading", { name: "Results" })).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator('[data-stat="judged"]')).toHaveText("2");
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export session trace" }).click();
+  const stream = await (await download).createReadStream();
+  let data = "";
+  for await (const chunk of stream) data += chunk;
+  const trace = JSON.parse(data);
+  expect(trace.settings.minEnergyRatio).toBe(120);
+  expect(trace.onsets.map((o: { energyRatio: number }) => o.energyRatio)).toEqual([100, 100]);
+  for (const r of trace.reps) {
+    expect(r.record.outcome).toBe("hit");
+    expect(r.record.rawMs).toBeNull();
+  }
+
+  await page.getByRole("button", { name: "Again" }).click();
+  await page.getByRole("button", { name: "Forget the check" }).click();
+  await expect(status).toContainText("Not done");
 });
 
 test("stopping before any rep goes to an empty results screen", async ({ page }) => {

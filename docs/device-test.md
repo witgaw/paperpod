@@ -35,7 +35,11 @@ Desktop Chrome or Safari on a laptop, or a tablet standing upright.
 4. Note: did every hit register with a time? Any "No hit heard"? Any "Too early" you did not
    cause? Any wrong side or wrong hand?
 5. Repeat with **Cross** (either hand to either side).
-6. On the results screen, tap **Export session trace** and attach the file to an issue.
+6. **Tap check.** In setup, tap **Check taps** and hit the desk once on each side, as hard as
+   in the drill. Note the numbers shown. Then scratch your head, click the trackpad and type a
+   little: do any of those appear in the list, and with what numbers? Tap **Use these hits**
+   and run another session; note any hit that lost its time.
+7. On the results screen, tap **Export session trace** and attach the file to an issue.
 
 ## M1: Desk mode
 
@@ -49,6 +53,8 @@ Desktop Chrome or Safari on a laptop, or a tablet standing upright.
 3. Calibrate: tap the four targets in order on the preview, then the two pads.
 4. Note any calibration warning (target not visible, zone too small, pad and target zones
    overlapping).
+5. Tap check: tap **Check taps** and hit each target once, as hard as in the drill, then
+   **Use these hits**.
 
 ### Measurements
 

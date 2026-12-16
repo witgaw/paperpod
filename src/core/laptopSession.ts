@@ -21,6 +21,8 @@ export interface LaptopSessionConfig {
   seed: number;
   /** Frame width / height. */
   aspect: number;
+  /** Onsets quieter than this energy ratio are ignored (from the tap check). */
+  minEnergyRatio?: number;
 }
 
 /** A session of Laptop reps; cues are target ids like "right>left" (see `laptopTargetId`). */

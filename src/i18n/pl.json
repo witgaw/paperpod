@@ -98,5 +98,14 @@
   "target.t3": "Cel 3",
   "target.t4": "Cel 4",
   "target.pad1": "Podkładka 1",
-  "target.pad2": "Podkładka 2"
+  "target.pad2": "Podkładka 2",
+  "tapCheck.title": "Test uderzeń",
+  "tapCheck.none": "Nie zrobiony: każdy ostry dźwięk liczy się jako uderzenie.",
+  "tapCheck.set": "Zrobiony: dźwięki cichsze niż {n} razy szum tła są pomijane.",
+  "tapCheck.start": "Sprawdź uderzenia",
+  "tapCheck.howto": "Słucham. Uderz raz w każde miejsce, tak mocno jak w ćwiczeniu. Dźwięki dużo cichsze od tych uderzeń, jak drapanie czy kliknięcie, będą pomijane.",
+  "tapCheck.save": "Użyj tych uderzeń",
+  "tapCheck.cancel": "Anuluj",
+  "tapCheck.clear": "Zapomnij test",
+  "tapCheck.preview": "Przy tych uderzeniach dźwięki cichsze niż {n} razy szum tła będą pomijane."
 }
