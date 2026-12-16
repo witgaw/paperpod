@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>paperpod</title>
+  <!-- paperpod mascot: a star-nosed mole peeking over a paper target. Full-bleed background;
+       everything that matters sits inside the central circle of radius 200, the maskable
+       icon safe zone. -->
+  <rect width="512" height="512" fill="#111111" />
+  <circle cx="256" cy="256" r="196" fill="#ffd23f" />
+  <circle cx="256" cy="256" r="150" fill="none" stroke="#111111" stroke-opacity="0.12" stroke-width="10" />
+  <!-- body -->
+  <path d="M96 452 C96 300 160 196 256 196 C352 196 416 300 416 452 Z" fill="#5b4a42" />
+  <!-- belly -->
+  <ellipse cx="256" cy="408" rx="88" ry="44" fill="#7a665b" />
+  <!-- paws, resting on the edge -->
+  <ellipse cx="170" cy="446" rx="48" ry="24" fill="#f4a9b9" />
+  <ellipse cx="342" cy="446" rx="48" ry="24" fill="#f4a9b9" />
+  <!-- eyes -->
+  <circle cx="208" cy="262" r="15" fill="#111111" />
+  <circle cx="304" cy="262" r="15" fill="#111111" />
+  <circle cx="213" cy="256" r="5" fill="#ffffff" />
+  <circle cx="309" cy="256" r="5" fill="#ffffff" />
+  <!-- cheeks -->
+  <ellipse cx="180" cy="300" rx="18" ry="10" fill="#f4a9b9" opacity="0.6" />
+  <ellipse cx="332" cy="300" rx="18" ry="10" fill="#f4a9b9" opacity="0.6" />
+  <!-- star nose: a simple flower of rounded petals -->
+  <g transform="translate(256 318)" fill="#ff7aa2">
+    <ellipse cx="0" cy="-27" rx="13" ry="22" transform="rotate(0)" />
+    <ellipse cx="0" cy="-27" rx="13" ry="22" transform="rotate(36)" />
+    <ellipse cx="0" cy="-27" rx="13" ry="22" transform="rotate(72)" />
+    <ellipse cx="0" cy="-27" rx="13" ry="22" transform="rotate(108)" />
+    <ellipse cx="0" cy="-27" rx="13" ry="22" transform="rotate(144)" />
+    <ellipse cx="0" cy="-27" rx="13" ry="22" transform="rotate(180)" />
+    <ellipse cx="0" cy="-27" rx="13" ry="22" transform="rotate(216)" />
+    <ellipse cx="0" cy="-27" rx="13" ry="22" transform="rotate(252)" />
+    <ellipse cx="0" cy="-27" rx="13" ry="22" transform="rotate(288)" />
+    <ellipse cx="0" cy="-27" rx="13" ry="22" transform="rotate(324)" />
+    <circle r="20" fill="#ffb3c7" />
+  </g>
+  <!-- smile -->
+  <path d="M232 372 Q256 390 280 372" fill="none" stroke="#2a201c" stroke-width="7" stroke-linecap="round" />
+</svg>

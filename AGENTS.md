@@ -46,6 +46,10 @@ only; Markdown is written by hand.
   `src/core/replay.ts` runs a trace back through the core, so a defect report becomes a unit
   test: load the trace, replay it, assert the record the player expected.
 - `docs/`: brief, decision log, device test protocol and results.
+- `assets/mole.svg`: the mascot, hand-written SVG. `node scripts/render-icons.mjs` renders the
+  PNG icons in `public/icons/` from it (with Playwright's Chromium); commit both.
+- Offline: the build generates `sw.js` (the service-worker plugin in `vite.config.ts`), which
+  precaches every built and public file. Nothing to list by hand; a new file is picked up.
 
 ## Rules
 

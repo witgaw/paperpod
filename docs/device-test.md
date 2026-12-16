@@ -41,6 +41,16 @@ Desktop Chrome or Safari on a laptop, or a tablet standing upright.
    and run another session; note any hit that lost its time.
 7. On the results screen, tap **Export session trace** and attach the file to an issue.
 
+## Install and offline (quick check)
+
+1. Open the app once online and wait a minute: the first visit downloads about 20 MB (the
+   hand model and its runtime) in the background.
+2. Install it: Android Chrome, menu, **Install app** or **Add to Home screen**; iOS Safari,
+   Share, **Add to Home Screen**. Is the icon the mole?
+3. Turn on airplane mode and open the installed app. Does it start? Does **Debug**, **Start**
+   find hands? Does a Laptop or Desk session run?
+4. Were camera and microphone permissions asked again on the installed app's launch?
+
 ## M1: Desk mode
 
 ### Setup

@@ -205,3 +205,21 @@ in `docs/brief.md` is changed or a gap in it is filled. Newest last.
 - **Consequences:** The check is optional; without it every accepted onset counts, as before.
   A hit much softer than in the check (under 0.3 of it) is missed and the rep is judged on
   vision alone, without a time.
+
+## 18. Offline: a generated, cache-first service worker
+
+- **Context:** The app must work offline after the first load (brief: hosting, acceptance).
+  It is a single page plus about 20 MB of MediaPipe runtime and model that never change
+  between visits unless a build changes them.
+- **Decision:** A build plugin (`vite.config.ts`) writes `sw.js` with the list of every built
+  and public file and a cache name from a hash of their contents. The worker precaches the list
+  on install, serves every same-origin GET cache first (navigations get the cached page), and on
+  activation deletes older paperpod caches. It takes over at once (`skipWaiting`,
+  `clients.claim`). No Workbox: the worker is about 40 lines and adds nothing to ship or
+  record in the notices. Cache lookups ignore `Vary`, because a static host may vary on
+  `Origin` and module scripts are fetched in CORS mode.
+- **Consequences:** After a deploy the open page keeps running the old build; the browser
+  installs the new worker in the background and the next launch runs the new build. The first
+  visit downloads everything once, including the model, even if the player only looks at the
+  home screen. The service worker is registered in production builds only; the dev server
+  runs without it.
