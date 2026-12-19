@@ -278,3 +278,16 @@ in `docs/brief.md` is changed or a gap in it is filled. Newest last.
   cue, is not caught; the minimum delay of 1 s keeps the cue well clear of the settling
   window. A hand that leaves the view before the cue without being seen to move fast
   disarms the rep instead of costing a false start.
+
+## 22. The service worker fetches past the HTTP cache when it installs
+
+- **Context:** After an update the app showed a blank page. The service worker's install step
+  fetched its files through the browser's HTTP cache, and GitHub Pages allows browsers to keep
+  files for ten minutes. A new worker could store the previous build's `index.html` beside
+  the new build's scripts, delete the previous cache on activation, and then serve a page
+  whose scripts no longer exist on the server.
+- **Decision:** The install step requests every file with `cache: "reload"`, so each cached
+  file comes from the server and belongs to the build the worker was generated for.
+- **Consequences:** Installing an update costs a full download of every file, including the
+  hand model, even when the HTTP cache holds a current copy. Updates are rare, so this is
+  accepted.

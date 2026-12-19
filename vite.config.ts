@@ -146,7 +146,10 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(CACHE)
-      .then((cache) => cache.addAll(FILES))
+      // "reload" skips the browser's HTTP cache. GitHub Pages lets it keep files for ten
+      // minutes, so a plain fetch can store the previous build's index.html next to this
+      // build's scripts, and that page asks for scripts that are no longer on the server.
+      .then((cache) => cache.addAll(FILES.map((f) => new Request(f, { cache: "reload" }))))
       .then(() => self.skipWaiting()),
   );
 });
