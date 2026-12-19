@@ -187,6 +187,13 @@ button.secondary {
   font-size: clamp(1.5rem, 5vw, 3rem);
   padding-inline: 16px;
 }
+.drill .message > span {
+  display: block;
+}
+.drill .prompt.small {
+  font-size: clamp(1rem, 3vw, 1.5rem);
+  color: var(--muted);
+}
 .drill .feedback {
   font-size: clamp(3rem, 14vw, 9rem);
   font-weight: 700;

@@ -97,7 +97,7 @@ describe("LaptopRep", () => {
       rep,
       range(0, 700).map((t) => both(t)),
     );
-    expect(fx).toContainEqual({ type: "armed", t: 561, cueAt: 2561 });
+    expect(fx).toContainEqual({ type: "armed", t: 363, cueAt: 2363 });
   });
 
   it("does not arm with one hand in view", () => {
@@ -184,6 +184,30 @@ describe("LaptopRep", () => {
       touchedTargetId: "right>left",
       hand: "right",
     });
+  });
+
+  it("a hand that drops out of view after a short sideways move still names the side", () => {
+    const rep = cued({ calledHand: "right", calledSide: "right" });
+    // 0.05 of the frame width toward the right, then gone (down to the desk).
+    const r = result(
+      drive(rep, [...sweep("right", R.x + 0.05, 3200, 3800, 3300), { type: "onset", t: 3450 }]),
+    );
+    expect(r).toMatchObject({ outcome: "hit", touchedTargetId: "right>right", rawMs: 450 });
+  });
+
+  it("the same short move with the hand still in view names no side", () => {
+    const rep = cued({ calledHand: "right", calledSide: "right" });
+    const fx = drive(rep, [...sweep("right", R.x + 0.05, 3200, 3800), { type: "onset", t: 3450 }]);
+    expect(result(fx)).toBeUndefined();
+  });
+
+  it("a hand that vanishes without moving sideways names no side", () => {
+    const rep = cued();
+    const fx = drive(rep, [
+      ...sweep("left", L.x - 0.01, 3200, 3800, 3300),
+      { type: "onset", t: 3450 },
+    ]);
+    expect(result(fx)).toBeUndefined();
   });
 
   it("a sound while both hands are still at the start is ignored", () => {

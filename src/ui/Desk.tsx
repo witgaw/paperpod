@@ -22,16 +22,17 @@ interface Settings {
 
 const DEFAULTS: Settings = {
   reps: 20,
-  delayMinS: 1.5,
-  delayMaxS: 4,
-  timeoutS: 3,
+  delayMinS: 1,
+  delayMaxS: 2.5,
+  timeoutS: 2,
   visualOffsetMs: 0,
   visionOffsetMs: 0,
   tapThreshold: 0,
 };
-const SETTINGS_KEY = "paperpod.desk.settings";
+// v2: quicker default pacing; settings saved under the old key are left behind.
+const SETTINGS_KEY = "paperpod.desk.settings.v2";
 const LAYOUT_KEY = "paperpod.desk.layout";
-const PAUSE_MS = 1200;
+const PAUSE_MS = 600;
 
 function loadLayout(): DeskLayout | null {
   const l = loadSettings<{ zones: Zone[]; width: number; height: number }>(LAYOUT_KEY, {

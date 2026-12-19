@@ -51,6 +51,12 @@ export interface LaptopRepConfig {
   startTolerance: number;
   /** A hand must have moved at least this far sideways (fraction of frame width) to name a side. */
   minTravel: number;
+  /**
+   * The same for a hand that has left the view. Hitting the desk takes the hand down and out of
+   * the picture, often before it has travelled far sideways; its last sideways movement still
+   * shows the direction.
+   */
+  minTravelLost: number;
   /** Hand positions up to this long after an onset still count toward its side (vision lags audio). */
   afterMs: number;
   minReactionMs: number;
@@ -59,10 +65,11 @@ export interface LaptopRepConfig {
 }
 
 export const DEFAULT_LAPTOP_TIMING = {
-  stillMs: 500,
+  stillMs: 300,
   stillSpeed: 0.3,
   startTolerance: 0.08,
   minTravel: 0.1,
+  minTravelLost: 0.03,
   afterMs: 150,
   minReactionMs: 100,
 } as const;
@@ -78,6 +85,9 @@ export type LaptopEffect =
   | { type: "disarmed"; t: number }
   | { type: "showCue"; hand: Side; side: Side }
   | { type: "result"; record: RepRecord };
+
+/** A hand unseen this long (about three frames at 30 fps) has left the view. */
+const LOST_MS = 100;
 
 type Phase = "waiting" | "armed" | "cueRequested" | "cued" | "done";
 
@@ -222,17 +232,23 @@ export class LaptopRep {
     return [{ type: "armed", t, cueAt: this.cueAt }];
   }
 
-  /** The hand that moved furthest sideways from its start, using samples up to `until`. */
+  /**
+   * The hand that moved furthest sideways from its start, using samples up to `until`. A hand
+   * not seen for the last `LOST_MS` before `until` has left the view and needs less travel.
+   */
   private sideMove(until: number): { side: Side; hand: Side } | null {
-    let best: { dx: number; hand: Side } | null = null;
+    let best: { reach: number; dx: number; hand: Side } | null = null;
     for (const a of this.armed) {
-      let last: Point | undefined;
-      for (const s of a.samples) if (s.t <= until) last = s.p;
+      let last: { t: number; p: Point } | undefined;
+      for (const s of a.samples) if (s.t <= until) last = s;
       if (!last) continue;
-      const dx = last.x - a.start.x;
-      if (!best || Math.abs(dx) > Math.abs(best.dx)) best = { dx, hand: a.side };
+      const dx = last.p.x - a.start.x;
+      const lost = last.t < until - LOST_MS;
+      // How far past its own threshold the hand went; 1 is just enough to name a side.
+      const reach = Math.abs(dx) / (lost ? this.config.minTravelLost : this.config.minTravel);
+      if (!best || reach > best.reach) best = { reach, dx, hand: a.side };
     }
-    if (!best || Math.abs(best.dx) < this.config.minTravel) return null;
+    if (!best || best.reach < 1) return null;
     return { side: best.dx < 0 ? "left" : "right", hand: best.hand };
   }
 

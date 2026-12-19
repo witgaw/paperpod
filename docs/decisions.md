@@ -223,3 +223,20 @@ in `docs/brief.md` is changed or a gap in it is filled. Newest last.
   visit downloads everything once, including the model, even if the player only looks at the
   home screen. The service worker is registered in production builds only; the dev server
   runs without it.
+
+## 19. Quicker pacing, and less sideways travel for a hand that left the view
+
+- **Context:** In play, reps felt slow and some Laptop hits were not counted. Between two cues
+  the player waited for a 1.2 s pause, 0.5 s of stillness and a 1.5-4 s random delay, and a
+  missed hit cost a 3 s time limit: 4-6 s per rep. In Laptop mode a hit on the desk takes the
+  hand down and out of the picture, often before it has moved the 10% of the frame width
+  needed to name a side, so the heard hit was dropped.
+- **Decision:** Defaults are now a 1-2.5 s random delay, a 2 s time limit, 0.3 s of stillness to
+  arm and a 0.6 s pause after a result; the result stays on screen until the next cue, so the
+  shorter pause costs no reading time. Settings are stored under a new key, so saved settings
+  from the old defaults do not carry over. A Laptop hand not seen for 100 ms has left the view
+  and needs only 3% of the frame width sideways to name a side; a hand still in view needs
+  10% as before, so wobbles are still ignored.
+- **Consequences:** About 2-3 s per rep. A hand that drops out of view after a small sideways
+  twitch, while a sound is heard, can be taken as a hit on that side; the cross-check is that
+  a sound with both hands visible and near their starts is still ignored.

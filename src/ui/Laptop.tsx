@@ -23,15 +23,16 @@ interface Settings {
 const DEFAULTS: Settings = {
   reps: 20,
   targetSet: "simple",
-  delayMinS: 1.5,
-  delayMaxS: 4,
-  timeoutS: 3,
+  delayMinS: 1,
+  delayMaxS: 2.5,
+  timeoutS: 2,
   visualOffsetMs: 0,
   visionOffsetMs: 0,
   tapThreshold: 0,
 };
-const SETTINGS_KEY = "paperpod.laptop.settings";
-const PAUSE_MS = 1200;
+// v2: quicker default pacing; settings saved under the old key are left behind.
+const SETTINGS_KEY = "paperpod.laptop.settings.v2";
+const PAUSE_MS = 600;
 
 type NumericKey = Exclude<keyof Settings, "targetSet">;
 

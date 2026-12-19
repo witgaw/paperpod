@@ -91,11 +91,11 @@ describe("DeskRep arming", () => {
       range(0, 700).map((t) => both(t)),
     );
     const armed = effects.find((e) => e.type === "armed");
-    // First frame has no speed; still from t=33, armed at the first frame >= 533.
-    expect(armed).toEqual({ type: "armed", t: 561, cueAt: 2561 });
-    expect(drive(rep, [{ type: "tick", t: 2560 }])).toEqual([]);
-    expect(drive(rep, [{ type: "tick", t: 2561 }])).toEqual([{ type: "showCue", targetId: "t2" }]);
-    expect(drive(rep, [{ type: "tick", t: 2600 }])).toEqual([]);
+    // First frame has no speed; still from t=33, armed at the first frame >= 333.
+    expect(armed).toEqual({ type: "armed", t: 363, cueAt: 2363 });
+    expect(drive(rep, [{ type: "tick", t: 2362 }])).toEqual([]);
+    expect(drive(rep, [{ type: "tick", t: 2363 }])).toEqual([{ type: "showCue", targetId: "t2" }]);
+    expect(drive(rep, [{ type: "tick", t: 2400 }])).toEqual([]);
   });
 
   it("does not arm with one hand", () => {
@@ -124,10 +124,11 @@ describe("DeskRep arming", () => {
 
   it("a pause in stillness restarts the stillMs count", () => {
     const rep = new DeskRep(config());
-    const evs = range(0, 1500).map((t, i) => both(t, L, i === 10 ? { x: R.x + 0.03, y: R.y } : R));
+    const evs = range(0, 1500).map((t, i) => both(t, L, i === 9 ? { x: R.x + 0.03, y: R.y } : R));
     const armed = drive(rep, evs).find((e) => e.type === "armed");
-    // The jolt at frame 10 (t=330) and the return at frame 11 are both fast; still again from 396.
-    expect(armed).toMatchObject({ t: 924 });
+    // Still from t=33; the jolt at frame 9 (t=297) comes 264 ms in, short of stillMs. The jolt
+    // and the return at frame 10 are both fast; still again from 363, armed at 693.
+    expect(armed).toMatchObject({ t: 693 });
   });
 
   it("rejects a layout without exactly two pads, or a called zone that is not a target", () => {

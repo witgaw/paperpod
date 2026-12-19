@@ -222,7 +222,7 @@ because it is the easiest setup to make reliable.
   because targets are far apart in the frame.
 - **Start position:**
   - The cue arms only once **both hands are visible, resting on the home pads and still for
-    about 0.5 s**. Hands are identified **by which pad they rest on, not by MediaPipe's
+    about 0.3 s**. Hands are identified **by which pad they rest on, not by MediaPipe's
     handedness label** (about 90% reliable and flipped by the mirrored preview): whatever hand
     is on the left pad is "left" for that rep. Use a hysteresis margin around the pads so landmark jitter does not count
     as leaving.
@@ -258,7 +258,8 @@ nothing to stick down and nothing to calibrate.
 - **Cue:** an arrow in one hand's half of the screen, pointing to the side to hit. "Simple":
   each hand to its own side (2 cues). "Cross": either hand to either side (4 cues).
 - **Touch:** the player hits the desk on that side, anywhere, in or out of view. The microphone
-  times the hit; the side is the direction the hand moved (at least 10% of the frame width).
+  times the hit; the side is the direction the hand moved (at least 10% of the frame width, or 3% for a
+  hand that has left the view, which a hit on the desk usually does).
   A sound while both hands are still near their starts is ignored.
 - **No hit heard:** the side is recorded but the rep has no time.
 - **Drills:** Random (left or right), Focus. A two-choice reaction test with a short reach, so
@@ -313,7 +314,7 @@ nothing to stick down and nothing to calibrate.
    - Targets can be anything visible. Layouts are saved and reusable. Manual placement is the
      MVP; automatic detection of coloured squares is a stretch goal.
 2. **Configure a session.** Essentials on one screen: mode, reps (default 20), random delay
-   (default 1.5-4 s), timeout (default 3 s), cue type (audio, visual, both; visual only in
+   (default 1-2.5 s), timeout (default 2 s), cue type (audio, visual, both; visual only in
    Desk). Everything else comes from presets or an "advanced" section.
 3. **Start.** One tap. It unlocks audio on iOS, then counts down 5 s with beeps so the player
    can walk to the start position.

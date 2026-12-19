@@ -39,7 +39,7 @@ export interface DeskRepConfig {
 }
 
 export const DEFAULT_DESK_TIMING = {
-  stillMs: 500,
+  stillMs: 300,
   stillSpeed: 0.3,
   padHysteresis: 0.03,
   minReactionMs: 100,

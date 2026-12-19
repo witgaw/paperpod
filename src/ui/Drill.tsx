@@ -68,8 +68,8 @@ export function useDrill(hooks: DrillHooks) {
     for (const e of effects) {
       switch (e.type) {
         case "waitingForHands":
+          // The last result stays on screen while the player resets, until the next cue.
           latest.current.hideCue();
-          setFeedback(null);
           setPrompt("waiting");
           break;
         case "armed":
@@ -77,6 +77,7 @@ export function useDrill(hooks: DrillHooks) {
           break;
         case "showCue":
           setPrompt(null);
+          setFeedback(null);
           latest.current.showCue(e.targetId);
           // The rAF timestamp of the frame that paints the cue is t0.
           requestAnimationFrame((ts) => {
@@ -308,9 +309,10 @@ export function DrillScreen(props: {
                     : `outcome.${fb.outcome}`,
                 )}
           </span>
-        ) : drill.prompt === "waiting" ? (
-          props.waitingText
-        ) : drill.prompt === "ready" ? (
+        ) : null}
+        {drill.prompt === "waiting" ? (
+          <span class={fb ? "prompt small" : "prompt"}>{props.waitingText}</span>
+        ) : drill.prompt === "ready" && !fb ? (
           <span class="ready">{t("laptop.ready")}</span>
         ) : null}
       </div>
