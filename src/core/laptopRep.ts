@@ -43,12 +43,17 @@ export interface LaptopRepConfig {
   cueType: CueType;
   delayMs: number;
   timeoutMs: number;
-  /** Both hands must be visible and still this long before the rep arms. */
-  stillMs: number;
-  /** A palm slower than this (frame heights per second) counts as still. */
-  stillSpeed: number;
-  /** Moving a palm further than this from its armed position (frame heights) before the cue is a false start. */
-  startTolerance: number;
+  /**
+   * The rep arms as soon as both hands are in view; the random delay is the settling time.
+   * False starts are not judged for this long after arming, while hands come back into place.
+   */
+  settleMs: number;
+  /**
+   * Before the cue, a palm moving further sideways than this (fraction of frame width) within
+   * `earlyWindowMs` is a false start. Slower drift, and any vertical movement, is settling.
+   */
+  earlyTravel: number;
+  earlyWindowMs: number;
   /** A hand must have moved at least this far sideways (fraction of frame width) to name a side. */
   minTravel: number;
   /**
@@ -65,9 +70,9 @@ export interface LaptopRepConfig {
 }
 
 export const DEFAULT_LAPTOP_TIMING = {
-  stillMs: 300,
-  stillSpeed: 0.3,
-  startTolerance: 0.08,
+  settleMs: 400,
+  earlyTravel: 0.06,
+  earlyWindowMs: 200,
   minTravel: 0.1,
   minTravelLost: 0.03,
   afterMs: 150,
@@ -93,6 +98,7 @@ type Phase = "waiting" | "armed" | "cueRequested" | "cued" | "done";
 
 interface Armed {
   id: number;
+  /** Where the hand was when the cue appeared; until then, where it was when the rep armed. */
   start: Point;
   /** Which hand this is, by start position. */
   side: Side;
@@ -107,7 +113,7 @@ export class LaptopRep {
   private now = Number.NEGATIVE_INFINITY;
   /** Timestamp of the latest frame seen, corrected by visionOffsetMs. */
   private lastFrameT = Number.NEGATIVE_INFINITY;
-  private stillSince: number | null = null;
+  private armedAt = 0;
   private armed: Armed[] = [];
   private cueAt = Number.POSITIVE_INFINITY;
   private t0 = 0;
@@ -142,6 +148,12 @@ export class LaptopRep {
         if (this.phase !== "cueRequested") return [];
         this.phase = "cued";
         this.t0 = event.t;
+        // Sides are measured from where each hand was when the cue appeared.
+        for (const a of this.armed) {
+          let at = a.start;
+          for (const x of a.samples) if (x.t <= this.t0) at = x.p;
+          a.start = at;
+        }
         return this.maybeFinish();
     }
   }
@@ -185,39 +197,41 @@ export class LaptopRep {
     }
     if (this.phase === "cued") return [];
 
-    // Before the cue: moving a hand away from its start is a false start. A hand that
-    // vanished while another, unknown hand is in view moved too fast for the tracker.
-    const { startTolerance, aspect } = this.config;
+    // Before the cue, tracks may change as hands settle; with both hands in view, they are
+    // named again by position. A fast sideways move after settling is a false start.
+    if (hands.length === 2 && this.armed.some((a) => !hands.some((h) => h.id === a.id))) {
+      const sorted = [...hands].sort((x, y) => palm(x).x - palm(y).x);
+      for (const a of this.armed) {
+        const h = sorted[a.side === "left" ? 0 : 1] as TrackedHand;
+        a.id = h.id;
+        a.lastSeen = frame.t;
+        a.samples.push({ t: frame.t - this.config.visionOffsetMs, p: palm(h) });
+      }
+    }
+    const now = frame.t - this.config.visionOffsetMs;
+    const { earlyTravel, earlyWindowMs, settleMs } = this.config;
     for (const a of this.armed) {
-      const h = hands.find((x) => x.id === a.id);
-      const moved = (p: Point) =>
-        Math.hypot((p.x - a.start.x) * aspect, p.y - a.start.y) > startTolerance;
-      if (h && moved(palm(h))) return this.finish(this.record("falseStart", {}));
-      if (!h) {
-        const stranger = hands.some((x) => !this.armed.some((b) => b.id === x.id));
-        if (stranger) return this.finish(this.record("falseStart", {}));
-        if (frame.t - a.lastSeen > DEFAULT_TRACKER_CONFIG.maxGapMs) {
-          if (this.phase === "cueRequested") return this.finish(this.record("falseStart", {}));
-          this.phase = "waiting";
-          this.armed = [];
-          this.stillSince = null;
-          return [{ type: "disarmed", t: frame.t }];
-        }
+      if (frame.t - a.lastSeen > DEFAULT_TRACKER_CONFIG.maxGapMs) {
+        if (this.phase === "cueRequested") return this.finish(this.record("falseStart", {}));
+        this.phase = "waiting";
+        this.armed = [];
+        return [{ type: "disarmed", t: frame.t }];
+      }
+      if (frame.t - this.armedAt < settleMs || a.lastSeen !== frame.t) continue;
+      const latest = a.samples[a.samples.length - 1] as { t: number; p: Point };
+      let earlier: Point | undefined;
+      // Only positions after settling count: a hand swinging into place is not a false start.
+      const settled = this.armedAt - this.config.visionOffsetMs + settleMs;
+      for (const x of a.samples) if (x.t >= settled && x.t <= now - earlyWindowMs) earlier = x.p;
+      if (earlier && Math.abs(latest.p.x - earlier.x) > earlyTravel) {
+        return this.finish(this.record("falseStart", {}));
       }
     }
     return [];
   }
 
   private tryArm(hands: readonly TrackedHand[], t: number): LaptopEffect[] {
-    const still = hands.filter(
-      (h) => h.speeds !== null && (h.speeds[PALM_CONTACT] as number) < this.config.stillSpeed,
-    );
-    if (hands.length !== 2 || still.length !== 2) {
-      this.stillSince = null;
-      return [];
-    }
-    this.stillSince ??= t;
-    if (t - this.stillSince < this.config.stillMs) return [];
+    if (hands.length !== 2) return [];
     const palms = hands.map((h) => ({ id: h.id, p: h.contacts[PALM_CONTACT] as Point }));
     palms.sort((a, b) => a.p.x - b.p.x);
     this.armed = palms.map((x, i) => ({
@@ -228,6 +242,7 @@ export class LaptopRep {
       lastSeen: t,
     }));
     this.phase = "armed";
+    this.armedAt = t;
     this.cueAt = t + this.config.delayMs;
     return [{ type: "armed", t, cueAt: this.cueAt }];
   }

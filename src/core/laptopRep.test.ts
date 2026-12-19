@@ -91,13 +91,80 @@ function sweep(
 }
 
 describe("LaptopRep", () => {
-  it("arms with both hands still in view, cues after the delay", () => {
+  it("arms as soon as both hands are in view, cues after the delay", () => {
     const rep = new LaptopRep(config());
     const fx = drive(
       rep,
       range(0, 700).map((t) => both(t)),
     );
-    expect(fx).toContainEqual({ type: "armed", t: 363, cueAt: 2363 });
+    expect(fx).toContainEqual({ type: "armed", t: 0, cueAt: 2000 });
+  });
+
+  it("arms while the hands are still coming back up, without holding still", () => {
+    const rep = new LaptopRep(config());
+    // Both hands rising quickly into place over 600 ms.
+    const rising = (t: number, p: Point) => ({ x: p.x, y: p.y + 0.4 * Math.max(0, 1 - t / 600) });
+    const fx = drive(rep, [
+      ...range(0, 3200).map((t) => both(t, rising(t, L), rising(t, R))),
+      { type: "tick", t: 2000 },
+    ]);
+    expect(fx[0]).toEqual({ type: "armed", t: 0, cueAt: 2000 });
+    expect(fx).toContainEqual({ type: "showCue", hand: "left", side: "left" });
+    expect(result(fx)).toBeUndefined();
+  });
+
+  it("hands settling sideways right after arming are not a false start", () => {
+    const rep = new LaptopRep(config());
+    // The left hand swings in from the left edge during the first 300 ms.
+    const swing = (t: number) => ({ x: L.x - 0.25 * Math.max(0, 1 - t / 300), y: L.y });
+    const fx = drive(
+      rep,
+      range(0, 1500).map((t) => both(t, swing(t))),
+    );
+    expect(result(fx)).toBeUndefined();
+  });
+
+  it("slow drift before the cue is not a false start, and the side counts from the cue", () => {
+    const rep = new LaptopRep(config());
+    // The left hand drifts 0.1 to the right over two seconds, then sweeps left after the cue.
+    const drift = (t: number) => ({ x: L.x + 0.1 * Math.min(1, t / 2000), y: L.y });
+    const fx = drive(rep, [
+      ...range(0, 2990).map((t) => both(t, drift(t))),
+      { type: "tick", t: 3000 },
+      { type: "cueShown", t: 3000 },
+    ]);
+    expect(result(fx)).toBeUndefined();
+    // From x=0.45 at the cue, 0.06 to the left while in view: not yet a side...
+    const small = range(3033, 3500).map((t) => both(t, { x: L.x + 0.04, y: L.y }));
+    expect(result(drive(rep, [...small, { type: "onset", t: 3300 }]))).toBeUndefined();
+    // ...0.12 to the left is, although it is still right of where the rep armed.
+    const r = result(
+      drive(rep, [
+        ...range(3533, 4000).map((t) => both(t, { x: L.x - 0.02, y: L.y })),
+        { type: "onset", t: 3700 },
+      ]),
+    );
+    expect(r).toMatchObject({ outcome: "hit", touchedTargetId: "left>left", rawMs: 700 });
+  });
+
+  it("a hand lost and found again before the cue keeps its name by position", () => {
+    const rep = new LaptopRep(config({ calledHand: "right", calledSide: "right" }));
+    const evs: LaptopEvent[] = [
+      ...range(0, 990).map((t) => both(t)),
+      // Both tracks lost for 400 ms, then the hands are back where they were.
+      ...range(1023, 1400).map((t): LaptopEvent => ({ type: "frame", frame: frame(t) })),
+    ];
+    const fx = drive(rep, evs);
+    // Disarmed once the tracker gives up on them (250 ms unseen).
+    expect(fx).toContainEqual({ type: "disarmed", t: 1254 });
+    const back = drive(rep, [
+      ...range(1433, 3500).map((t) => both(t)),
+      { type: "tick", t: 3433 },
+      { type: "cueShown", t: 3433 },
+    ]);
+    expect(back).toContainEqual({ type: "armed", t: 1433, cueAt: 3433 });
+    const r = result(drive(rep, [...sweep("right", 0.9, 3600, 4300), { type: "onset", t: 3800 }]));
+    expect(r).toMatchObject({ outcome: "hit", touchedTargetId: "right>right", hand: "right" });
   });
 
   it("does not arm with one hand in view", () => {

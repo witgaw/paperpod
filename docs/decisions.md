@@ -258,3 +258,23 @@ in `docs/brief.md` is changed or a gap in it is filled. Newest last.
   most 20% of reps without a time, so a short or lenient setup cannot fill the table.
 - **Consequences:** Scores are only fair while hits are detected reliably; a missed detection
   costs the player points and the streak. The median-time record stays alongside the score.
+
+## 21. Laptop reps arm on sight; no "hold still" step
+
+- **Context:** Each Laptop rep armed only after both hands had been in view and still for a
+  while, and only then started the random delay. After a hit the hands swing back up, tracking
+  jitters and briefly drops out, and every movement restarted the stillness timer, so the
+  player spent much of the session waiting on "raise your hands and hold still". It broke the
+  flow of play.
+- **Decision:** A rep arms as soon as both hands are in view, and the random delay starts at
+  once; the delay is the settling time. Sides are measured from where each hand was when the
+  cue appeared, not where it was at arming, so settling drift does not count. Before the cue,
+  a false start is a palm moving more than 6% of the frame width sideways within 200 ms,
+  judged only on positions from 0.4 s after arming; vertical movement and slow drift are
+  settling. If tracks change before the cue while both hands are in view, the hands are named
+  again by position; a hand gone for longer than the tracker bridges disarms the rep.
+- **Consequences:** Reps follow each other with only the random delay between them. A false
+  start in the first 0.4 s after the hands reappear, or a slow creep toward a side before the
+  cue, is not caught; the minimum delay of 1 s keeps the cue well clear of the settling
+  window. A hand that leaves the view before the cue without being seen to move fast
+  disarms the rep instead of costing a false start.

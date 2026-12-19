@@ -29,7 +29,8 @@ Desktop Chrome or Safari on a laptop, or a tablet standing upright.
 1. Open the app, choose **Laptop drill**, keep **Simple**, set **Reps** to 10, tap **Start**.
    Allow camera and microphone.
 2. Sit about an arm's length from the screen and raise both hands, palms toward the camera, so
-   "Hands seen: 2" shows at the bottom. Hold still: the rep arms after about half a second.
+   "Hands seen: 2" shows at the bottom. The rep arms as soon as both hands are in view; no
+   need to hold still.
 3. When the arrow appears, hit the desk on that side with the hand it appears over. Hits can
    be out of view.
 4. Note: did every hit register with a time? Any "No hit heard"? Any "Too early" you did not

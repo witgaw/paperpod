@@ -67,7 +67,7 @@ function play(session: LaptopSession, opts: { untilMs: number; falseStartFirst?:
         if (cue.hand === "left") l = p;
         else r = p;
       }
-    } else if (falseStartPending && armedAt !== null && t > armedAt + 300) {
+    } else if (falseStartPending && armedAt !== null && t > armedAt + 700) {
       l = { x: L.x - 0.2, y: L.y };
     }
     const step: SessionEffect[] = [...session.frame(frame(t, hand(l), hand(r)))];

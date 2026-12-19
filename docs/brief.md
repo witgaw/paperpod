@@ -253,8 +253,10 @@ because it is the easiest setup to make reliable.
 ### Laptop mode (fourth profile: upright laptop, no targets to place)
 The quickest setup: a laptop stands open on a desk, its webcam facing the player. There is
 nothing to stick down and nothing to calibrate.
-- **Start:** both hands raised in view and still for about 0.5 s. Moving a hand away from its
-  start before the cue is a false start.
+- **Start:** the rep arms as soon as both hands are in view; there is no "hold still" step.
+  The random delay doubles as settling time, and sides are measured from where the hands were
+  when the cue appeared. A fast sideways move before the cue, once the hands have had 0.4 s
+  to settle, is a false start (decision 21).
 - **Cue:** an arrow in one hand's half of the screen, pointing to the side to hit. "Simple":
   each hand to its own side (2 cues). "Cross": either hand to either side (4 cues).
 - **Touch:** the player hits the desk on that side, anywhere, in or out of view. The microphone
