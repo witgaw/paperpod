@@ -1,11 +1,23 @@
-import { useRef, useState } from "preact/hooks";
-import { loadSettings, saveSettings } from "../adapters/storage";
+import { useEffect, useRef, useState } from "preact/hooks";
+import { loadJson, loadSettings, saveSettings } from "../adapters/storage";
+import {
+  type HighScores,
+  ineligibility,
+  type Placement,
+  parseHighScores,
+  placeScore,
+  tableKey,
+} from "../core/highScores";
 import { parseLaptopTargetId } from "../core/laptopRep";
 import { LaptopSession } from "../core/laptopSession";
+import { scoreSession } from "../core/score";
+import { summarise } from "../core/session";
 import { TRACE_VERSION } from "../core/trace";
 import type { Lang, MessageKey } from "../i18n";
 import { DrillScreen, NumberField, useDrill } from "./Drill";
+import { HighScoreBoard } from "./HighScoreBoard";
 import { Results } from "./Results";
+import { ScoreHud } from "./ScoreHud";
 import { TapCheck } from "./TapCheck";
 
 interface Settings {
@@ -33,6 +45,7 @@ const DEFAULTS: Settings = {
 // v2: quicker default pacing; settings saved under the old key are left behind.
 const SETTINGS_KEY = "paperpod.laptop.settings.v2";
 const PAUSE_MS = 600;
+const HIGH_SCORES_KEY = "paperpod.laptop.highscores";
 
 type NumericKey = Exclude<keyof Settings, "targetSet">;
 
@@ -41,6 +54,14 @@ export function Laptop({ t, lang }: { t: (key: MessageKey) => string; lang: Lang
   const [settings, setSettings] = useState<Settings>(() => loadSettings(SETTINGS_KEY, DEFAULTS));
   const cueRef = useRef<HTMLDivElement>(null);
   const [checking, setChecking] = useState(false);
+  const [highScores, setHighScores] = useState<HighScores>(() =>
+    parseHighScores(loadJson(HIGH_SCORES_KEY)),
+  );
+  const [placement, setPlacement] = useState<Placement | null>(null);
+  /** Settings the last session ran with; the results judge eligibility against these. */
+  const [ran, setRan] = useState<Settings>(settings);
+  /** The session (by start time) already entered into the high scores. */
+  const recorded = useRef<string | null>(null);
 
   const drill = useDrill({
     showCue(targetId) {
@@ -110,8 +131,32 @@ export function Laptop({ t, lang }: { t: (key: MessageKey) => string; lang: Lang
       setSettings({ ...settings });
     }
     saveSettings(SETTINGS_KEY, settings);
+    setRan({ ...settings });
+    setPlacement(null);
     void drill.start();
   }
+
+  const notCounted = ineligibility(drill.records, {
+    reps: ran.reps,
+    timeoutMs: ran.timeoutS * 1000,
+  });
+  const key = tableKey(ran.targetSet, ran.reps);
+
+  // Enter a finished session into the high scores once.
+  useEffect(() => {
+    const trace = drill.trace;
+    if (drill.phase !== "results" || !trace || recorded.current === trace.startedAt) return;
+    recorded.current = trace.startedAt;
+    if (notCounted) return;
+    const p = placeScore(highScores, key, {
+      score: scoreSession(drill.records).total,
+      medianMs: summarise(drill.records).medianMs,
+      at: trace.startedAt,
+    });
+    saveSettings(HIGH_SCORES_KEY, p.scores);
+    setHighScores(p.scores);
+    setPlacement(p);
+  }, [drill.phase, drill.trace]);
 
   const field = (key: NumericKey, label: MessageKey, step: number, min: number, max: number) => (
     <NumberField
@@ -189,6 +234,7 @@ export function Laptop({ t, lang }: { t: (key: MessageKey) => string; lang: Lang
         <div class="half left" />
         <div class="half right" />
         <div ref={cueRef} class="cue" aria-live="assertive" />
+        <ScoreHud records={drill.records} t={t} />
       </DrillScreen>
 
       {drill.phase === "results" && (
@@ -198,6 +244,16 @@ export function Laptop({ t, lang }: { t: (key: MessageKey) => string; lang: Lang
           lang={lang}
           t={t}
           onAgain={() => drill.setPhase("setup")}
+          top={
+            <HighScoreBoard
+              records={drill.records}
+              table={highScores[key]}
+              placement={placement}
+              notCounted={notCounted}
+              lang={lang}
+              t={t}
+            />
+          }
         />
       )}
     </section>

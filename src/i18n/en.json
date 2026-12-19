@@ -111,5 +111,20 @@
   "desk.onPads": "Hands on pads",
   "install.button": "Install app",
   "install.iosHint": "To install paperpod, tap Share, then Add to Home Screen. It then opens full screen and works offline.",
-  "install.dismiss": "Got it"
+  "install.dismiss": "Got it",
+  "score.label": "Score",
+  "score.streak": "Streak",
+  "score.streakLost": "Streak lost",
+  "highScores.title": "High scores",
+  "highScores.newHigh": "New high score!",
+  "highScores.newBestTime": "New best time!",
+  "highScores.bestStreak": "Best streak",
+  "highScores.bestTime": "Best median time",
+  "highScores.empty": "No counted sessions yet.",
+  "highScores.notCounted": "Not counted for high scores",
+  "highScores.why.short": "needs at least 10 reps",
+  "highScores.why.unfinished": "session stopped early",
+  "highScores.why.lenient": "time limit over 2 s",
+  "highScores.why.unheard": "too many hits not heard",
+  "highScores.setup": "Setup"
 }

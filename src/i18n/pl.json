@@ -111,5 +111,20 @@
   "desk.onPads": "Dłonie na podkładkach",
   "install.button": "Zainstaluj aplikację",
   "install.iosHint": "Aby zainstalować paperpod, stuknij Udostępnij, a potem Do ekranu początkowego. Aplikacja otworzy się wtedy na pełnym ekranie i zadziała bez internetu.",
-  "install.dismiss": "Rozumiem"
+  "install.dismiss": "Rozumiem",
+  "score.label": "Wynik",
+  "score.streak": "Seria",
+  "score.streakLost": "Koniec serii",
+  "highScores.title": "Najlepsze wyniki",
+  "highScores.newHigh": "Nowy rekord!",
+  "highScores.newBestTime": "Najlepszy czas!",
+  "highScores.bestStreak": "Najdłuższa seria",
+  "highScores.bestTime": "Najlepsza mediana czasu",
+  "highScores.empty": "Brak zaliczonych sesji.",
+  "highScores.notCounted": "Nie liczy się do rekordów",
+  "highScores.why.short": "potrzeba co najmniej 10 powtórzeń",
+  "highScores.why.unfinished": "sesja przerwana",
+  "highScores.why.lenient": "limit czasu ponad 2 s",
+  "highScores.why.unheard": "za dużo niesłyszanych uderzeń",
+  "highScores.setup": "Ustawienia"
 }

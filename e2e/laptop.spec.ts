@@ -61,8 +61,17 @@ test("a short Laptop session runs to results and exports its trace", async ({ pa
   await page.getByLabel("Longest delay (s)").fill("0.7");
   await page.getByRole("button", { name: "Start" }).click();
 
+  // Each result launches a points bubble and the score grows.
+  await expect(page.locator('[data-stat="bubble"]').first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('[data-stat="bubble"]').first()).toHaveText(/^\+\d+/);
+
   await expect(page.getByRole("heading", { name: "Results" })).toBeVisible({ timeout: 60_000 });
   await expect(page.locator('[data-stat="judged"]')).toHaveText("3");
+  // Hits about 350 ms after the cue score about 43 points each, more with the streak.
+  const finalScore = Number(await page.locator('[data-stat="final-score"]').textContent());
+  expect(finalScore).toBeGreaterThan(100);
+  await expect(page.locator('[data-stat="not-counted"]')).toContainText("at least 10 reps");
+  await expect(page.locator('[data-stat="high-scores"]')).toBeHidden();
   await expect(page.locator('[data-stat="accuracy"]')).toHaveText("100%");
   // Hit heard 350 ms after the cue's frame; t0 is the paint frame, within a frame of it.
   const median = await page.locator('[data-stat="median"]').textContent();
@@ -96,6 +105,27 @@ test("a short Laptop session runs to results and exports its trace", async ({ pa
     true,
   );
   expect(trace.frames.length).toBeGreaterThan(30);
+});
+
+test("a finished 10 rep session enters the high scores", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto("/#laptop");
+  await page.getByLabel("Reps").fill("10");
+  await page.getByText("Advanced").click();
+  await page.getByLabel("Shortest delay (s)").fill("0.5");
+  await page.getByLabel("Longest delay (s)").fill("0.6");
+  await page.getByRole("button", { name: "Start" }).click();
+  await expect(page.getByRole("heading", { name: "Results" })).toBeVisible({ timeout: 90_000 });
+  await expect(page.locator('[data-stat="new-high"]')).toHaveText("New high score!");
+  await expect(page.locator('[data-stat="new-best-time"]')).toBeVisible();
+  const rows = page.locator('[data-stat="high-scores"] li');
+  await expect(rows).toHaveCount(1);
+  const finalScore = await page.locator('[data-stat="final-score"]').textContent();
+  await expect(rows.first()).toContainText(finalScore ?? "missing");
+  // The table survives a reload.
+  await page.reload();
+  const stored = await page.evaluate(() => localStorage.getItem("paperpod.laptop.highscores"));
+  expect(JSON.parse(stored ?? "{}")["simple-10"].scores).toHaveLength(1);
 });
 
 test("the tap check's threshold is saved and ignores quieter hits in the session", async ({

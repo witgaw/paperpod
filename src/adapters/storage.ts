@@ -25,3 +25,13 @@ export function saveSettings<T extends object>(key: string, value: T): void {
     // Not persisted; the session still runs with these values.
   }
 }
+
+/** Raw JSON from localStorage for the caller to validate; null if absent or unreadable. */
+export function loadJson(key: string): unknown {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw === null ? null : JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}

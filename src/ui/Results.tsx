@@ -1,3 +1,4 @@
+import type { ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
 import { exportJson } from "../adapters/exportFile";
 import type { RepRecord } from "../core/deskRep";
@@ -12,6 +13,8 @@ interface Props {
   lang: Lang;
   t: (key: MessageKey) => string;
   onAgain: () => void;
+  /** Shown above the statistics, e.g. the score. */
+  top?: ComponentChildren;
 }
 
 const targetLabel = (t: Props["t"], id: string | null) =>
@@ -24,7 +27,7 @@ function outcomeLabel(t: Props["t"], r: RepRecord): string {
   return t(`outcome.${r.outcome}`);
 }
 
-export function Results({ records, trace, lang, t, onAgain }: Props) {
+export function Results({ records, trace, lang, t, onAgain, top }: Props) {
   const [exported, setExported] = useState(false);
   const s = summarise(records);
   const time = (ms: number | null) => (ms === null ? t("results.none") : seconds(ms, lang));
@@ -43,6 +46,7 @@ export function Results({ records, trace, lang, t, onAgain }: Props) {
   return (
     <section class="results">
       <h2>{t("results.title")}</h2>
+      {top}
       <dl class="stats big">
         <div>
           <dt>{t("results.median")}</dt>

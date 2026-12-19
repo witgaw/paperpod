@@ -240,3 +240,21 @@ in `docs/brief.md` is changed or a gap in it is filled. Newest last.
 - **Consequences:** About 2-3 s per rep. A hand that drops out of view after a small sideways
   twitch, while a sound is heard, can be taken as a hit on that side; the cross-check is that
   a sound with both hands visible and near their starts is still ignored.
+
+## 20. Laptop drill score and high scores
+
+- **Context:** The drill reported times and accuracy only, which made it feel like a test
+  rather than a game. The brief's personal bests (median time per mode) are the honest measure
+  but change rarely.
+- **Decision:** Each Laptop rep earns points (`src/core/score.ts`): a correct hit 100 × 150 ms
+  / reaction time, capped at 100 for 150 ms or faster, so points are proportional to speed
+  and the hard-won milliseconds at the fast end pay most; a correct side with no hit heard 10;
+  wrong 0; too early or a false start -50. Correct hits in a row multiply their points by 1.1,
+  1.2 and so on up to 2; anything else ends the streak. During the drill each result
+  launches a points bubble into the total and a streak badge grows. High scores
+  (`src/core/highScores.ts`) keep the top 5 per target set and rep count, since longer
+  sessions add up to more, plus the best median time, on the device only. A session counts
+  only if it was played to the end with at least 10 reps, a time limit of at most 2 s and at
+  most 20% of reps without a time, so a short or lenient setup cannot fill the table.
+- **Consequences:** Scores are only fair while hits are detected reliably; a missed detection
+  costs the player points and the streak. The median-time record stays alongside the score.
