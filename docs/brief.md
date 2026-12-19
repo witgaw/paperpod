@@ -261,7 +261,9 @@ nothing to stick down and nothing to calibrate.
   each hand to its own side (2 cues). "Cross": either hand to either side (4 cues).
 - **Touch:** the player hits the desk on that side, anywhere, in or out of view. The microphone
   times the hit; the side is the direction the hand moved (at least 10% of the frame width, or 3% for a
-  hand that has left the view, which a hit on the desk usually does).
+  hand that has left the view, which a hit on the desk usually does). With no hand that far
+  sideways, a hand brought straight down (20% of the frame height, or 6% before leaving the
+  view) hits its own side, unless it drifted toward the other side.
   A sound while both hands are still near their starts is ignored.
 - **No hit heard:** the side is recorded but the rep has no time.
 - **Drills:** Random (left or right), Focus. A two-choice reaction test with a short reach, so

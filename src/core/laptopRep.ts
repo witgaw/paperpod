@@ -62,6 +62,14 @@ export interface LaptopRepConfig {
    * shows the direction.
    */
   minTravelLost: number;
+  /**
+   * With no hand far enough sideways, a hand that dropped at least this far (fraction of frame
+   * height) hits its own side: the player brought it straight down onto the desk beside the
+   * laptop. Unless it also drifted toward the other side by `minTravel` / 2 or more.
+   */
+  minDrop: number;
+  /** The same for a hand that has left the view, as `minTravelLost` is to `minTravel`. */
+  minDropLost: number;
   /** Hand positions up to this long after an onset still count toward its side (vision lags audio). */
   afterMs: number;
   minReactionMs: number;
@@ -75,6 +83,8 @@ export const DEFAULT_LAPTOP_TIMING = {
   earlyWindowMs: 200,
   minTravel: 0.1,
   minTravelLost: 0.03,
+  minDrop: 0.2,
+  minDropLost: 0.06,
   afterMs: 150,
   minReactionMs: 100,
 } as const;
@@ -250,21 +260,29 @@ export class LaptopRep {
   /**
    * The hand that moved furthest sideways from its start, using samples up to `until`. A hand
    * not seen for the last `LOST_MS` before `until` has left the view and needs less travel.
+   * If no hand moved far enough sideways, the hand that dropped furthest names its own side.
    */
   private sideMove(until: number): { side: Side; hand: Side } | null {
-    let best: { reach: number; dx: number; hand: Side } | null = null;
+    const { minTravel, minTravelLost, minDrop, minDropLost } = this.config;
+    let sideways: { reach: number; side: Side; hand: Side } | null = null;
+    let down: { reach: number; side: Side; hand: Side } | null = null;
     for (const a of this.armed) {
       let last: { t: number; p: Point } | undefined;
       for (const s of a.samples) if (s.t <= until) last = s;
       if (!last) continue;
       const dx = last.p.x - a.start.x;
+      const dy = last.p.y - a.start.y;
       const lost = last.t < until - LOST_MS;
-      // How far past its own threshold the hand went; 1 is just enough to name a side.
-      const reach = Math.abs(dx) / (lost ? this.config.minTravelLost : this.config.minTravel);
-      if (!best || reach > best.reach) best = { reach, dx, hand: a.side };
+      // How far past its own threshold the hand went; 1 is just enough.
+      const reach = Math.abs(dx) / (lost ? minTravelLost : minTravel);
+      if (!sideways || reach > sideways.reach)
+        sideways = { reach, side: dx < 0 ? "left" : "right", hand: a.side };
+      const towardOther = a.side === "left" ? dx : -dx;
+      const dropReach = towardOther < minTravel / 2 ? dy / (lost ? minDropLost : minDrop) : 0;
+      if (!down || dropReach > down.reach) down = { reach: dropReach, side: a.side, hand: a.side };
     }
-    if (!best || best.reach < 1) return null;
-    return { side: best.dx < 0 ? "left" : "right", hand: best.hand };
+    for (const m of [sideways, down]) if (m && m.reach >= 1) return { side: m.side, hand: m.hand };
+    return null;
   }
 
   private maybeFinish(): LaptopEffect[] {

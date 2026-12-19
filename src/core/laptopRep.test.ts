@@ -268,12 +268,77 @@ describe("LaptopRep", () => {
     expect(result(fx)).toBeUndefined();
   });
 
-  it("a hand that vanishes without moving sideways names no side", () => {
+  it("a hand that vanishes without moving names no side", () => {
     const rep = cued();
     const fx = drive(rep, [
-      ...sweep("left", L.x - 0.01, 3200, 3800, 3300),
+      ...range(3000, 3233).map((t) => both(t)),
+      ...range(3266, 3800).map((t): LaptopEvent => ({ type: "frame", frame: frame(t, hand(R)) })),
       { type: "onset", t: 3450 },
     ]);
+    expect(result(fx)).toBeUndefined();
+  });
+
+  /** One hand moves straight down by `dy` (plus `dx` sideways) over 150 ms; optionally leaves. */
+  function drop(which: "left" | "right", dy: number, dx = 0, exitAfter?: number): LaptopEvent[] {
+    const from = which === "left" ? L : R;
+    return range(3000, 3800).map((t) => {
+      const k = Math.max(0, Math.min(1, (t - 3200) / 150));
+      const p = { x: from.x + dx * k, y: from.y + dy * k };
+      const gone = exitAfter !== undefined && t > exitAfter;
+      const moved = gone ? [] : [hand(p)];
+      return {
+        type: "frame",
+        frame: which === "left" ? frame(t, ...moved, hand(R)) : frame(t, hand(L), ...moved),
+      };
+    });
+  }
+
+  it("a hand brought straight down hits its own side", () => {
+    const rep = cued({ calledHand: "right", calledSide: "right" });
+    const r = result(drive(rep, [...drop("right", 0.3), { type: "onset", t: 3400 }]));
+    expect(r).toMatchObject({
+      outcome: "hit",
+      touchedTargetId: "right>right",
+      hand: "right",
+      rawMs: 400,
+    });
+  });
+
+  it("a hand that drops a little and leaves the view downward hits its own side", () => {
+    const rep = cued();
+    // Last seen 0.07 lower than its start, then gone below the frame.
+    const r = result(drive(rep, [...drop("left", 0.1, 0, 3300), { type: "onset", t: 3450 }]));
+    expect(r).toMatchObject({ outcome: "hit", touchedTargetId: "left>left", rawMs: 450 });
+  });
+
+  it("the same small drop with the hand still in view names no side", () => {
+    const rep = cued();
+    const fx = drive(rep, [...drop("left", 0.1), { type: "onset", t: 3450 }]);
+    expect(result(fx)).toBeUndefined();
+  });
+
+  it("straight down with the hand called to the other side is wrong", () => {
+    const rep = cued({ calledHand: "left", calledSide: "right" });
+    const r = result(drive(rep, [...drop("left", 0.3), { type: "onset", t: 3400 }]));
+    expect(r).toMatchObject({ outcome: "wrong", touchedTargetId: "left>left" });
+  });
+
+  it("a drop drifting toward the other side does not count as its own side", () => {
+    const rep = cued({ calledHand: "left", calledSide: "right" });
+    // Down a lot, and 0.06 toward the right: short of a sideways move, but not "own side".
+    const fx = drive(rep, [...drop("left", 0.3, 0.06), { type: "onset", t: 3400 }]);
+    expect(result(fx)).toBeUndefined();
+  });
+
+  it("a sideways move outranks a drop: crossing over while dropping is still a crossing", () => {
+    const rep = cued({ calledHand: "left", calledSide: "right" });
+    const r = result(drive(rep, [...drop("left", 0.4, 0.12), { type: "onset", t: 3400 }]));
+    expect(r).toMatchObject({ outcome: "hit", touchedTargetId: "left>right" });
+  });
+
+  it("moving up does not name a side", () => {
+    const rep = cued();
+    const fx = drive(rep, [...drop("left", -0.3), { type: "onset", t: 3400 }]);
     expect(result(fx)).toBeUndefined();
   });
 

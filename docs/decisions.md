@@ -291,3 +291,16 @@ in `docs/brief.md` is changed or a gap in it is filled. Newest last.
 - **Consequences:** Installing an update costs a full download of every file, including the
   hand model, even when the HTTP cache holds a current copy. Updates are rare, so this is
   accepted.
+
+## 23. A hand brought straight down hits its own side
+
+- **Context:** Players often hit the desk beside the laptop by bringing a hand straight down,
+  with little sideways travel. Only sideways movement named a side, so these hits were
+  ignored.
+- **Decision:** If no hand moved far enough sideways, the hand that dropped furthest names
+  its own side: at least 20% of the frame height while in view, or 6% for a hand that then
+  left the view. A drop does not count if the hand also drifted toward the other side by half
+  the sideways threshold or more. A sideways move, when there is one, still decides.
+- **Consequences:** Straight-down hits register in Simple, and in Cross when the call is the
+  hand's own side. A crossing hit still needs sideways travel. A hand lowered at the moment of
+  an unrelated sound after the cue now counts as a hit to its own side.
